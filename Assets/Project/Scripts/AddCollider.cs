@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class add_collider : MonoBehaviour
+public class AddCollider : MonoBehaviour
 {
     [ContextMenu("Add Colliders")]
     void Add()
