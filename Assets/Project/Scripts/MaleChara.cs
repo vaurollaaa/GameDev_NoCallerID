@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(CharacterController))]
-public class male_chara : MonoBehaviour
+public class MaleChara : MonoBehaviour
 {
     [Header("Referensi")]
     public Transform cameraTransform;
