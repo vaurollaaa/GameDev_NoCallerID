@@ -7,119 +7,134 @@ public class ChairInteract : MonoBehaviour
     public Transform sitPoint;
     public GameObject interactUI;
 
+    [Header("Syarat Duduk")]
+    [Tooltip("Pemain harus menatap kursi (kursi butuh collider biasa, bukan trigger)")]
+    public bool requireLookAt = true;
+    public float lookDistance = 3f;
+
     [Header("Setelan Posisi Kamera Saat Duduk")]
-    [Tooltip("Offset posisi kamera lokal dari karakter saat duduk")]
     public Vector3 sittingCamOffset = new Vector3(0f, 0.65f, 0.20f);
 
-    [Header("Setelan Rotasi Kamera Saat Duduk (World Relative)")]
-    [Tooltip("X = Nunduk (+)/Dongak (-), Y = Geser Kanan (+)/Kiri (-), Z = Tilt Miring")]
-    public Vector3 sittingCamRotationOffset = new Vector3(8f, 15f, 0f);
+    [Header("Setelan Rotasi Kamera Saat Duduk")]
+    public Vector3 sittingCamRotationOffset = new Vector3(8f, 0f, 0f);
+
+    // BARU: alur game
+    [Header("Alur Game")]
+    [Tooltip("Kalau true, pemain tidak bisa berdiri lagi setelah duduk (sesuai alur: kamera terkunci)")]
+    public bool lockSeatAfterSit = true;
+    [Tooltip("Mulai panggilan telepon otomatis begitu pemain duduk")]
+    public bool startPhoneGameOnSit = true;
 
     private Transform playerRoot;
     private CharacterController playerController;
     private Animator playerAnimator;
     private MaleChara maleCharaScript;
-
     private bool isSitting = false;
+    private bool gameStarted = false; // BARU
+
     private Vector3 originalPos;
     private Quaternion originalRot;
     private Vector3 originalCamLocalPos;
 
     void Update()
     {
-        bool eKeyPressed = false;
-        if (Keyboard.current != null)
-            eKeyPressed = Keyboard.current.eKey.wasPressedThisFrame;
-        else
-            eKeyPressed = Input.GetKeyDown(KeyCode.E);
+        var kb = Keyboard.current;
+        if (kb == null || playerRoot == null || maleCharaScript == null) return;
 
-        if (eKeyPressed && playerRoot != null)
+        if (!isSitting)
         {
-            if (!isSitting) SitDown();
-            else StandUp();
-        }
-    }
+            bool canSit = !requireLookAt || IsLookingAtChair();
 
-    private void OnTriggerEnter(Collider other)
-    {
-        if (other.CompareTag("Player"))
-        {
-            playerRoot = other.transform.root;
-            playerController = playerRoot.GetComponentInChildren<CharacterController>();
-            playerAnimator = playerRoot.GetComponentInChildren<Animator>();
-            maleCharaScript = playerRoot.GetComponentInChildren<MaleChara>();
+            if (interactUI != null && interactUI.activeSelf != canSit)
+                interactUI.SetActive(canSit);
 
-            if (interactUI != null && !isSitting)
+            if (canSit && kb.eKey.wasPressedThisFrame)
             {
-                interactUI.SetActive(true);
+                SitDown();
+            }
+        }
+        else
+        {
+            // Saat duduk, sembunyikan UI kursi
+            if (interactUI != null && interactUI.activeSelf)
+                interactUI.SetActive(false);
+
+            // BARU: kalau dikunci, E dipakai untuk mengangkat telepon, bukan berdiri
+            if (lockSeatAfterSit) return;
+
+            if (kb.eKey.wasPressedThisFrame)
+            {
+                StandUp();
             }
         }
     }
 
+    bool IsLookingAtChair()
+    {
+        Transform cam = maleCharaScript.cameraTransform;
+        if (cam == null) return false;
+
+        if (!Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, lookDistance, ~0, QueryTriggerInteraction.Ignore))
+            return false;
+
+        return hit.collider.transform == transform || hit.collider.transform.IsChildOf(transform);
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+
+        playerRoot = other.transform.root;
+        playerController = playerRoot.GetComponentInChildren<CharacterController>();
+        playerAnimator = playerRoot.GetComponentInChildren<Animator>();
+        maleCharaScript = playerRoot.GetComponentInChildren<MaleChara>();
+    }
+
     private void OnTriggerExit(Collider other)
     {
-        if (other.CompareTag("Player"))
-        {
-            if (interactUI != null) interactUI.SetActive(false);
-            if (!isSitting) playerRoot = null;
-        }
+        if (!other.CompareTag("Player")) return;
+
+        if (interactUI != null) interactUI.SetActive(false);
+        if (!isSitting) playerRoot = null;
     }
 
     void SitDown()
     {
         isSitting = true;
-
-        // 1. Simpan posisi & rotasi berdiri asal (sebelum duduk)
         originalPos = playerRoot.position;
         originalRot = playerRoot.rotation;
 
         if (interactUI != null) interactUI.SetActive(false);
         if (playerController != null) playerController.enabled = false;
 
-        // 2. Pindahkan playerRoot ke SitPoint
-        playerRoot.position = sitPoint.position;
-        playerRoot.rotation = sitPoint.rotation;
+        float seatYaw = sitPoint.eulerAngles.y;
+        playerRoot.SetPositionAndRotation(sitPoint.position, Quaternion.Euler(0f, seatYaw, 0f));
 
-        // 3. HITUNG DAN PASANG ROTASI KAMERA SAAT DUDUK
-        if (maleCharaScript != null && maleCharaScript.cameraTransform != null)
+        if (maleCharaScript.cameraTransform != null)
         {
-            // Simpan posisi lokal asli saat berdiri
             originalCamLocalPos = maleCharaScript.cameraTransform.localPosition;
-
-            // Pindahkan posisi lokal kamera duduk
             maleCharaScript.cameraTransform.localPosition = sittingCamOffset;
-
-            // Aktifkan mode duduk di script karakter
             maleCharaScript.isSitting = true;
-
-            // Netralkan rotasi miring SitPoint khusus untuk kamera agar kamera pandangan lurus
-            Quaternion counterRotation = Quaternion.Inverse(sitPoint.rotation);
-            Quaternion targetWorldRotation = Quaternion.Euler(sittingCamRotationOffset);
-            Vector3 finalLocalEuler = (counterRotation * targetWorldRotation).eulerAngles;
-
-            maleCharaScript.SetSittingCameraView(finalLocalEuler);
+            maleCharaScript.SetSittingCameraView(new Vector3(sittingCamRotationOffset.x, sittingCamRotationOffset.y, 0f));
         }
 
-        if (playerAnimator != null)
+        if (playerAnimator != null) playerAnimator.SetBool("isSitting", true);
+
+        // BARU: mulai game telepon (hanya sekali)
+        if (startPhoneGameOnSit && !gameStarted && PhoneCallManager.Instance != null)
         {
-            playerAnimator.SetBool("isSitting", true);
+            gameStarted = true;
+            PhoneCallManager.Instance.BeginGame();
         }
     }
 
     void StandUp()
     {
         isSitting = false;
-
-        // 1. KEMBALIKAN POSISI SAMA DENGAN SEBELUM DUDUK
         playerRoot.position = originalPos;
+        playerRoot.rotation = Quaternion.Euler(0f, originalRot.eulerAngles.y, 0f);
 
-        // 2. PAKSA ROTASI BERDIRI TEGAP LURUS (Netralkan X dan Z jadi 0!)
-        // Ambil hanya arah horizontal (Y) dari rotasi asal atau sitPoint agar badan tidak miring sama sekali
-        float targetEulerY = originalRot.eulerAngles.y;
-        playerRoot.rotation = Quaternion.Euler(0f, targetEulerY, 0f);
-
-        // 3. KEMBALIKAN KAMERA KE NORMAL (TEGAP 100%)
-        if (maleCharaScript != null && maleCharaScript.cameraTransform != null)
+        if (maleCharaScript.cameraTransform != null)
         {
             maleCharaScript.cameraTransform.localPosition = originalCamLocalPos;
             maleCharaScript.isSitting = false;
@@ -128,6 +143,5 @@ public class ChairInteract : MonoBehaviour
 
         if (playerController != null) playerController.enabled = true;
         if (playerAnimator != null) playerAnimator.SetBool("isSitting", false);
-        if (interactUI != null) interactUI.SetActive(true);
     }
 }

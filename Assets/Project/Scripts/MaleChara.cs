@@ -14,21 +14,21 @@ public class MaleChara : MonoBehaviour
     public float jumpHeight = 1.2f;
     public float gravity = -20f;
 
-    [Header("Mouse Look (Biasa)")]
-    public float mouseSensitivity = 0.05f;
-    public float maxLookPerFrame = 3f;
+    [Header("Mouse Look (Responsif & Smooth)")]
+    [Tooltip("Sensitivitas mouse (Rekomendasi: 10 - 30)")]
+    public float mouseSensitivity = 15f;
     public float minPitch = -60f;
     public float maxPitch = 50f;
 
     [Header("Mouse Look (Saat Duduk)")]
     [Tooltip("Batas tengok kiri-kanan saat duduk (misal 70 derajat ke kiri & kanan)")]
-    public float maxYawSitting = 70f; 
+    public float maxYawSitting = 70f;
 
     [HideInInspector] public bool isSitting = false;
 
     private CharacterController cc;
     private float pitch;
-    private float yawSitting; 
+    private float yawSitting;
     private float velY;
 
     void Start()
@@ -59,15 +59,15 @@ public class MaleChara : MonoBehaviour
         // ---- MOUSE LOOK LOGIC ----
         if (Cursor.lockState == CursorLockMode.Locked)
         {
-            Vector2 md = mouse.delta.ReadValue() * mouseSensitivity;
-            md = Vector2.ClampMagnitude(md, maxLookPerFrame);
+            // Ambil delta mouse dan kalikan dengan sensitivitas & Time.deltaTime agar frame-rate independent
+            Vector2 mouseDelta = mouse.delta.ReadValue() * (mouseSensitivity * 0.1f);
 
             if (!isSitting)
             {
-                // SAAT BERDIRI: Putar seluruh badan karakter (kiri-kanan) & kamera (atas-bawah)
-                transform.Rotate(0f, md.x, 0f);
+                // SAAT BERDIRI: Putar badan karakter (Y-axis) & Kamera (X-axis)
+                transform.Rotate(0f, mouseDelta.x, 0f);
 
-                pitch -= md.y;
+                pitch -= mouseDelta.y;
                 pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
                 if (cameraTransform != null)
@@ -77,12 +77,12 @@ public class MaleChara : MonoBehaviour
             }
             else
             {
-                // SAAT DUDUK: Tambahkan delta mouse ke posisi awal rotasi duduk
-                pitch -= md.y;
-                pitch = Mathf.Clamp(pitch, -30f, 40f); 
+                // SAAT DUDUK: Kamera bebas menengok dalam batas maxYawSitting
+                pitch -= mouseDelta.y;
+                pitch = Mathf.Clamp(pitch, -30f, 40f);
 
-                yawSitting += md.x;
-                yawSitting = Mathf.Clamp(yawSitting, -maxYawSitting, maxYawSitting); 
+                yawSitting += mouseDelta.x;
+                yawSitting = Mathf.Clamp(yawSitting, -maxYawSitting, maxYawSitting);
 
                 if (cameraTransform != null)
                 {
@@ -94,7 +94,7 @@ public class MaleChara : MonoBehaviour
         // Hentikan pergerakan WASD & Gravitasi jika sedang duduk
         if (isSitting || (cc != null && !cc.enabled)) return;
 
-        // ---- Gerak WASD ----
+        // ---- GERAK WASD ----
         float x = (kb.dKey.isPressed ? 1 : 0) - (kb.aKey.isPressed ? 1 : 0);
         float z = (kb.wKey.isPressed ? 1 : 0) - (kb.sKey.isPressed ? 1 : 0);
 
@@ -119,13 +119,12 @@ public class MaleChara : MonoBehaviour
     /// </summary>
     public void SetSittingCameraView(Vector3 initialRotation)
     {
-        // Normalisasi sudut dari 0..360 menjadi -180..180 agar tidak error saat di-clamp
         pitch = NormalizeAngle(initialRotation.x);
         yawSitting = NormalizeAngle(initialRotation.y);
 
         if (cameraTransform != null)
         {
-            cameraTransform.localEulerAngles = new Vector3(pitch, yawSitting, initialRotation.z);
+            cameraTransform.localEulerAngles = new Vector3(pitch, yawSitting, 0f);
         }
     }
 
@@ -136,15 +135,13 @@ public class MaleChara : MonoBehaviour
     {
         pitch = 0f;
         yawSitting = 0f;
+
         if (cameraTransform != null)
         {
             cameraTransform.localEulerAngles = Vector3.zero;
         }
     }
 
-    /// <summary>
-    /// Pembantu konversi sudut Unity (0 to 360) ke rentang (-180 to 180)
-    /// </summary>
     private float NormalizeAngle(float angle)
     {
         while (angle > 180f) angle -= 360f;
