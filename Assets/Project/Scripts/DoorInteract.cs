@@ -2,12 +2,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using TMPro;
 
-public class PlayerInteractor : MonoBehaviour
+public class DoorInteract : MonoBehaviour
 {
     public Transform cameraTransform;
     public TMP_Text promptText;
     public float interactDistance = 2.5f;
-    public float closeDistance = 2.5f;   // jarak maksimal untuk menutup pintu yang terbuka
+    public float closeDistance = 2.5f;
+    public bool debug = true;
 
     DoorController currentDoor;
     DoorController[] doors;
@@ -18,7 +19,14 @@ public class PlayerInteractor : MonoBehaviour
             cameraTransform = GetComponentInChildren<Camera>().transform;
 
         doors = FindObjectsByType<DoorController>();
+        if (debug) Debug.Log("DoorInteract: pintu ditemukan = " + doors.Length);
 
+        if (promptText != null)
+            promptText.gameObject.SetActive(false);
+    }
+
+    void OnDisable()
+    {
         if (promptText != null)
             promptText.gameObject.SetActive(false);
     }
@@ -26,16 +34,39 @@ public class PlayerInteractor : MonoBehaviour
     void Update()
     {
         currentDoor = null;
+        string hitName = "-";
 
-        // 1) pintu yang sedang ditatap (SphereCast lebih toleran untuk objek tipis)
+        // 1) pintu yang tepat ditatap
         if (Physics.SphereCast(cameraTransform.position, 0.15f, cameraTransform.forward,
                                out RaycastHit hit, interactDistance,
                                ~0, QueryTriggerInteraction.Ignore))
         {
+            hitName = hit.collider.name;
             currentDoor = hit.collider.GetComponentInParent<DoorController>();
         }
 
-        // 2) cadangan: pintu yang sudah terbuka dan dekat dengan pemain bisa ditutup
+        // 2) cadangan: pintu tertutup yang searah pandangan dan dekat
+        if (currentDoor == null)
+        {
+            foreach (var d in doors)
+            {
+                if (d.IsOpen) continue;
+
+                Bounds b = new Bounds(d.transform.position, Vector3.zero);
+                foreach (var r in d.GetComponentsInChildren<Renderer>())
+                    b.Encapsulate(r.bounds);
+
+                Vector3 to = b.center - cameraTransform.position;
+                if (to.magnitude < interactDistance + 0.5f &&
+                    Vector3.Angle(cameraTransform.forward, to) < 25f)
+                {
+                    currentDoor = d;
+                    break;
+                }
+            }
+        }
+
+        // 3) pintu terbuka yang dekat bisa ditutup
         if (currentDoor == null)
         {
             foreach (var d in doors)
@@ -58,10 +89,11 @@ public class PlayerInteractor : MonoBehaviour
                     : "Tekan [E] untuk membuka pintu";
         }
 
-        if (currentDoor != null && Keyboard.current != null
-            && Keyboard.current.eKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
         {
-            currentDoor.Toggle();
+            if (debug) Debug.Log("E ditekan. Terkena: " + hitName +
+                                 " | pintu: " + (currentDoor ? currentDoor.name : "tidak ada"));
+            if (currentDoor != null) currentDoor.Toggle();
         }
     }
 }
