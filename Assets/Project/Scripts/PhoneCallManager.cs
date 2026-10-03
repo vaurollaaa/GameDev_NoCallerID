@@ -1,0 +1,211 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using TMPro;
+
+[System.Serializable]
+public class CallData
+{
+    public string callerName = "Nomor tidak dikenal";
+    [TextArea(2, 5)] public string dialog;
+    public bool verifyIsCorrect = true;   // pilihan "Verifikasi" benar?
+    public bool closeIsCorrect = true;    // pilihan "Tutup" benar?
+    [TextArea(1, 3)] public string tipCorrect;
+    [TextArea(1, 3)] public string tipWrong;
+}
+
+public class PhoneCallManager : MonoBehaviour
+{
+    public static PhoneCallManager Instance;
+
+    [Header("Telepon")]
+    public Transform phone;              // objek Telepon (untuk bergetar)
+    public AudioSource ringAudio;
+
+    [Header("Kamera")]
+    public Camera cam;
+    public Transform phoneViewPoint;
+    public MonoBehaviour[] disableDuringCall;   // mis. Male_chara
+    public MonoBehaviour[] disableWhileSeated;  // mis. PlayerInteractor
+
+    [Header("UI")]
+    public TMP_Text promptText;          // TextTelepon
+    public GameObject panelCall;
+    public TMP_Text callerText;
+    public TMP_Text dialogText;
+    public TMP_Text tipText;
+    public Button btnGive, btnVerify, btnClose, btnContinue;
+
+    [Header("Alur")]
+    public float firstCallDelay = 4f;
+    public float betweenCallDelay = 3f;
+    public CallData[] calls;
+
+    int shields = 3;
+    int score = 0;
+    int choice = -1;
+    bool continuePressed;
+    bool ringing, answered;
+    string lastTip = "";
+
+    void Awake()
+    {
+        Instance = this;
+        if (promptText) promptText.gameObject.SetActive(false);
+        if (panelCall) panelCall.SetActive(false);
+    }
+
+    void Start()
+    {
+        btnGive.onClick.AddListener(() => Choose(0));
+        btnVerify.onClick.AddListener(() => Choose(1));
+        btnClose.onClick.AddListener(() => Choose(2));
+        btnContinue.onClick.AddListener(() => continuePressed = true);
+    }
+
+    void Update()
+    {
+        if (ringing && !answered && Keyboard.current != null &&
+            Keyboard.current.eKey.wasPressedThisFrame)
+            answered = true;
+    }
+
+    // Panggil ini begitu pemain selesai duduk
+    public void BeginGame()
+    {
+        StopAllCoroutines();
+        foreach (var m in disableWhileSeated) if (m) m.enabled = false;
+        shields = 3;
+        score = 0;
+        HUDManager.Instance.ShowSeated();
+        StartCoroutine(GameLoop());
+    }
+
+    [ContextMenu("Test BeginGame")]
+    void TestBegin() => BeginGame();
+
+    IEnumerator GameLoop()
+    {
+        for (int i = 0; i < calls.Length; i++)
+        {
+            yield return new WaitForSeconds(i == 0 ? firstCallDelay : betweenCallDelay);
+            yield return StartCoroutine(RingUntilAnswered());
+            yield return StartCoroutine(RunCall(calls[i]));
+
+            if (shields <= 0)
+            {
+                HUDManager.Instance.ShowResult(false, score, 0, lastTip);
+                yield break;
+            }
+        }
+        HUDManager.Instance.ShowResult(true, score, shields, lastTip);
+    }
+
+    IEnumerator RingUntilAnswered()
+    {
+        ringing = true;
+        answered = false;
+        ringAudio.Play();
+        promptText.gameObject.SetActive(true);
+
+        Quaternion startRot = phone.localRotation;
+        while (!answered)
+        {
+            float shake = Mathf.Sin(Time.time * 70f) * 2.5f;
+            phone.localRotation = startRot * Quaternion.Euler(0f, 0f, shake);
+            yield return null;
+        }
+        phone.localRotation = startRot;
+
+        ringing = false;
+        ringAudio.Stop();
+        promptText.gameObject.SetActive(false);
+    }
+
+    IEnumerator RunCall(CallData call)
+    {
+        foreach (var m in disableDuringCall) if (m) m.enabled = false;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        Vector3 camPos = cam.transform.position;
+        Quaternion camRot = cam.transform.rotation;
+
+        // kamera mendekat + gagang terangkat
+        yield return StartCoroutine(MoveCamera(phoneViewPoint.position, phoneViewPoint.rotation, 0.6f));
+
+        // tampilkan panel
+        ResetButtons();
+        callerText.text = call.callerName;
+        dialogText.text = call.dialog;
+        tipText.gameObject.SetActive(false);
+        btnContinue.gameObject.SetActive(false);
+        panelCall.SetActive(true);
+
+        choice = -1;
+        continuePressed = false;
+        yield return new WaitUntil(() => choice >= 0);
+
+        // evaluasi
+        bool correct = choice == 1 ? call.verifyIsCorrect
+                     : choice == 2 ? call.closeIsCorrect
+                     : false;                       // "Berikan" selalu salah
+
+        Button chosen = choice == 0 ? btnGive : choice == 1 ? btnVerify : btnClose;
+        chosen.image.color = correct ? new Color(0.2f, 0.75f, 0.3f) : new Color(0.85f, 0.2f, 0.2f);
+
+        if (correct)
+            score += 10;
+        else
+            shields = Mathf.Max(0, shields - 1);
+
+        HUDManager.Instance.SetScore(score);
+        HUDManager.Instance.SetShields(shields);
+
+        lastTip = correct ? call.tipCorrect : call.tipWrong;
+        tipText.text = lastTip;
+        tipText.gameObject.SetActive(true);
+        btnContinue.gameObject.SetActive(true);
+
+        yield return new WaitUntil(() => continuePressed);
+
+        // tutup telepon, kamera kembali
+        panelCall.SetActive(false);
+        yield return StartCoroutine(MoveCamera(camPos, camRot, 0.6f));
+
+        foreach (var m in disableDuringCall) if (m) m.enabled = true;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    void Choose(int c)
+    {
+        if (choice >= 0) return;   // abaikan klik kedua
+        choice = c;
+    }
+
+    void ResetButtons()
+    {
+        btnGive.image.color = Color.white;
+        btnVerify.image.color = Color.white;
+        btnClose.image.color = Color.white;
+    }
+
+    IEnumerator MoveCamera(Vector3 pos, Quaternion rot, float duration)
+    {
+        Vector3 p0 = cam.transform.position;
+        Quaternion r0 = cam.transform.rotation;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / duration)
+        {
+            float e = Mathf.SmoothStep(0f, 1f, t);
+            cam.transform.position = Vector3.Lerp(p0, pos, e);
+            cam.transform.rotation = Quaternion.Slerp(r0, rot, e);
+            yield return null;
+        }
+        cam.transform.position = pos;
+        cam.transform.rotation = rot;
+    }
+
+
+}
