@@ -26,6 +26,12 @@ public class LightFlicker : MonoBehaviour
     float level = 1f;
     float seed;
 
+        public float BaseIntensity
+    {
+        get => baseIntensity;
+        set => baseIntensity = value;
+    }
+
     void Awake()
     {
         l = GetComponent<Light>();
