@@ -9,10 +9,14 @@ public class CallData
 {
     public string callerName = "Nomor tidak dikenal";
     [TextArea(2, 5)] public string dialog;
+    public bool giveIsCorrect = false;    // pilihan "Berikan" benar?
     public bool verifyIsCorrect = true;   // pilihan "Verifikasi" benar?
     public bool closeIsCorrect = true;    // pilihan "Tutup" benar?
     [TextArea(1, 3)] public string tipCorrect;
-    [TextArea(1, 3)] public string tipWrong;
+    [TextArea(1, 3)] public string tipWrong;          // tip umum kalau salah
+    [TextArea(1, 3)] public string tipGiveWrong;      // opsional: khusus salah di Berikan
+    [TextArea(1, 3)] public string tipVerifyWrong;    // opsional: khusus salah di Verifikasi
+    [TextArea(1, 3)] public string tipCloseWrong;     // opsional: khusus salah di Tutup
 }
 
 public class PhoneCallManager : MonoBehaviour
@@ -41,6 +45,9 @@ public class PhoneCallManager : MonoBehaviour
     public float firstCallDelay = 4f;
     public float betweenCallDelay = 3f;
     public CallData[] calls;
+
+    [Header("Lingkungan (Perisai)")]
+    public ShieldEnvironment env;
 
     int shields = 3;
     int score = 0;
@@ -78,6 +85,7 @@ public class PhoneCallManager : MonoBehaviour
         foreach (var m in disableWhileSeated) if (m) m.enabled = false;
         shields = 3;
         score = 0;
+        if (env) env.SetShield(3, 0f);   // reset lingkungan ke kondisi normal
         HUDManager.Instance.ShowSeated();
         StartCoroutine(GameLoop());
     }
@@ -91,14 +99,23 @@ public class PhoneCallManager : MonoBehaviour
         {
             yield return new WaitForSeconds(i == 0 ? firstCallDelay : betweenCallDelay);
             yield return StartCoroutine(RingUntilAnswered());
+
+            int shieldsBefore = shields;
             yield return StartCoroutine(RunCall(calls[i]));
+
+            // perisai berkurang -> lingkungan berubah setelah kamera kembali
+            if (env && shields > 0 && shields != shieldsBefore)
+                env.SetShield(shields);
 
             if (shields <= 0)
             {
+                if (env) yield return StartCoroutine(env.PlayLose());
                 HUDManager.Instance.ShowResult(false, score, 0, lastTip);
                 yield break;
             }
         }
+
+        if (env) yield return StartCoroutine(env.PlayWin());
         HUDManager.Instance.ShowResult(true, score, shields, lastTip);
     }
 
@@ -147,10 +164,9 @@ public class PhoneCallManager : MonoBehaviour
         continuePressed = false;
         yield return new WaitUntil(() => choice >= 0);
 
-        // evaluasi
-        bool correct = choice == 1 ? call.verifyIsCorrect
-                     : choice == 2 ? call.closeIsCorrect
-                     : false;                       // "Berikan" selalu salah
+        bool correct = choice == 0 ? call.giveIsCorrect
+                     : choice == 1 ? call.verifyIsCorrect
+                     : call.closeIsCorrect;
 
         Button chosen = choice == 0 ? btnGive : choice == 1 ? btnVerify : btnClose;
         chosen.image.color = correct ? new Color(0.2f, 0.75f, 0.3f) : new Color(0.85f, 0.2f, 0.2f);
@@ -163,7 +179,11 @@ public class PhoneCallManager : MonoBehaviour
         HUDManager.Instance.SetScore(score);
         HUDManager.Instance.SetShields(shields);
 
-        lastTip = correct ? call.tipCorrect : call.tipWrong;
+        string wrongTip = call.tipWrong;
+        if (choice == 0 && !string.IsNullOrEmpty(call.tipGiveWrong))   wrongTip = call.tipGiveWrong;
+        if (choice == 1 && !string.IsNullOrEmpty(call.tipVerifyWrong)) wrongTip = call.tipVerifyWrong;
+        if (choice == 2 && !string.IsNullOrEmpty(call.tipCloseWrong))  wrongTip = call.tipCloseWrong;
+        lastTip = correct ? call.tipCorrect : wrongTip;
         tipText.text = lastTip;
         tipText.gameObject.SetActive(true);
         btnContinue.gameObject.SetActive(true);
@@ -206,6 +226,4 @@ public class PhoneCallManager : MonoBehaviour
         cam.transform.position = pos;
         cam.transform.rotation = rot;
     }
-
-
 }
