@@ -10,6 +10,7 @@ public class ShieldEnvironment : MonoBehaviour
     public float mulShield1 = 0.35f;
     public float mulLose = 0.08f;
     public Color colorNormal = Color.white;
+    public Color colorShield2 = new Color(1f, 0.9f, 0.8f);
     public Color colorShield1 = new Color(1f, 0.75f, 0.65f);
     public Color colorLose = new Color(1f, 0.4f, 0.35f);
     [Tooltip("Peluang mati total per perisai [0,1,2,3]. Hanya jalan kalau lampu punya LightFlicker")]
@@ -31,17 +32,32 @@ public class ShieldEnvironment : MonoBehaviour
     public float loseScreenAlpha = 0.85f;
 
     [Header("Menang (pagi)")]
-    public Color morningColor = new Color(1f, 0.88f, 0.65f);
+    public Color morningColor = new Color(1f, 0.88f, 0.65f);   // warna lampu plafon
     public float morningMul = 1.3f;
-    public Light morningSun;            // opsional, mis. light "siang"
+    [Tooltip("Directional Light malam (objek 'malam'). Akan dipadamkan saat menang")]
+    public Light nightLight;
+    [Tooltip("Directional Light pagi (objek 'siang'). Boleh nonaktif, script yang menyalakannya")]
+    public Light morningSun;
     public float morningSunIntensity = 1.2f;
+    public Color morningSunColor = new Color(1f, 0.78f, 0.55f);
+    [Tooltip("Opsional: material skybox pagi. Kosongkan kalau belum ada")]
+    public Material morningSkybox;
+    public float morningDuration = 5f;
 
     LightFlicker flicker;
     float normalIntensity;
+    float nightBase;
+    Material originalSkybox;
     bool inited;
     Coroutine routine;
+    Coroutine nightRoutine;
 
-    void Start() => Init();
+    void Start()
+    {
+        Init();
+        if (silhouette) silhouette.SetActive(false);        // siluet tersembunyi sejak awal
+        if (morningSun) morningSun.gameObject.SetActive(false);   // matahari pagi mati sejak awal
+    }
 
     void Init()
     {
@@ -49,6 +65,8 @@ public class ShieldEnvironment : MonoBehaviour
         inited = true;
         flicker = ceilingLight.GetComponent<LightFlicker>();
         normalIntensity = flicker ? flicker.BaseIntensity : ceilingLight.intensity;
+        nightBase = nightLight ? nightLight.intensity : 0f;
+        originalSkybox = RenderSettings.skybox;
     }
 
     float GetBase() => flicker ? flicker.BaseIntensity : ceilingLight.intensity;
@@ -59,10 +77,24 @@ public class ShieldEnvironment : MonoBehaviour
         else ceilingLight.intensity = v;
     }
 
+    // Kembalikan suasana malam (dipanggil dari SetShield)
+    void RestoreNight()
+    {
+        if (nightRoutine != null) { StopCoroutine(nightRoutine); nightRoutine = null; }
+        if (nightLight) nightLight.intensity = nightBase;
+        if (morningSun) morningSun.gameObject.SetActive(false);
+        if (morningSkybox && RenderSettings.skybox != originalSkybox)
+        {
+            RenderSettings.skybox = originalSkybox;
+            DynamicGI.UpdateEnvironment();
+        }
+    }
+
     // Dipanggil saat awal game (time = 0) dan setiap perisai berubah
     public void SetShield(int shield, float time = 2f)
     {
         Init();
+        RestoreNight();
         shield = Mathf.Clamp(shield, 0, 3);
 
         float full = door ? door.openAngle : 90f;
@@ -78,7 +110,8 @@ public class ShieldEnvironment : MonoBehaviour
             case 3:
                 break;
             case 2:
-                mul = mulShield2; showSil = true; silPoint = farPoint;
+                mul = mulShield2; col = colorShield2;
+                showSil = true; silPoint = farPoint;
                 break;
             case 1:
                 mul = mulShield1; col = colorShield1;
@@ -126,11 +159,44 @@ public class ShieldEnvironment : MonoBehaviour
         if (silhouette) silhouette.SetActive(false);
         if (door) door.MoveTo(door.openAngle, 4f);
         if (flicker) flicker.blackoutChance = 0f;
-        if (morningSun) morningSun.enabled = true;
+
+        // matahari pagi: nyalakan objeknya, mulai dari gelap
+        if (morningSun)
+        {
+            morningSun.gameObject.SetActive(true);
+            morningSun.enabled = true;
+            morningSun.color = morningSunColor;
+            morningSun.intensity = 0f;
+        }
+
+        // malam dipadamkan pelan-pelan
+        if (nightLight)
+        {
+            if (nightRoutine != null) StopCoroutine(nightRoutine);
+            nightRoutine = StartCoroutine(FadeLight(nightLight, 0f, morningDuration));
+        }
+
+        // langit pagi (opsional)
+        if (morningSkybox)
+        {
+            RenderSettings.skybox = morningSkybox;
+            DynamicGI.UpdateEnvironment();
+        }
 
         if (routine != null) StopCoroutine(routine);
-        routine = StartCoroutine(Transition(5f, morningMul, morningColor, null, 0f, morningSunIntensity));
-        yield return new WaitForSeconds(5.5f);
+        routine = StartCoroutine(Transition(morningDuration, morningMul, morningColor, null, 0f, morningSunIntensity));
+        yield return new WaitForSeconds(morningDuration + 0.5f);
+    }
+
+    IEnumerator FadeLight(Light l, float to, float time)
+    {
+        float from = l.intensity;
+        for (float t = 0f; t < time; t += Time.deltaTime)
+        {
+            l.intensity = Mathf.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / time));
+            yield return null;
+        }
+        l.intensity = to;
     }
 
     IEnumerator Transition(float time, float mul, Color col, Vector3? silPos, float screen, float sun)
@@ -158,4 +224,11 @@ public class ShieldEnvironment : MonoBehaviour
         }
         Apply(1f);
     }
+
+    // ---------- Tes cepat dari Inspector (Play mode) ----------
+    [ContextMenu("Test Shield 3")] void T3() => SetShield(3, 1f);
+    [ContextMenu("Test Shield 2")] void T2() => SetShield(2, 1f);
+    [ContextMenu("Test Shield 1")] void T1() => SetShield(1, 1f);
+    [ContextMenu("Test Shield 0")] void T0() => SetShield(0, 2f);
+    [ContextMenu("Test Menang")] void TW() => StartCoroutine(PlayWin());
 }
