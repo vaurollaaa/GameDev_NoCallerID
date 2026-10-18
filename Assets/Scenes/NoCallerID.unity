@@ -5797,8 +5797,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 190}
-  m_SizeDelta: {x: 700, y: 90}
+  m_AnchoredPosition: {x: 0, y: 210}
+  m_SizeDelta: {x: 700, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &655151453
 PrefabInstance:
@@ -13193,8 +13193,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 90}
-  m_SizeDelta: {x: 700, y: 60}
+  m_AnchoredPosition: {x: 0, y: 115}
+  m_SizeDelta: {x: 700, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!64 &1474046252
 MeshCollider:
@@ -14617,6 +14617,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DoorController
   openAngle: 90
   duration: 0.8
+  creakClip: {fileID: 8300000, guid: 901a81770d97f9547a6c13888467a77a, type: 3}
 --- !u!1 &1560804142
 GameObject:
   m_ObjectHideFlags: 0
@@ -16021,6 +16022,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhoneCallManager
   phone: {fileID: 1819675776}
   ringAudio: {fileID: 1819675779}
+  lowShieldRingVolume: 0.2
   cam: {fileID: 1288583840}
   phoneViewPoint: {fileID: 1651470667}
   disableDuringCall:
@@ -16029,6 +16031,7 @@ MonoBehaviour:
   - {fileID: 1767234052}
   promptText: {fileID: 1605967145}
   panelCall: {fileID: 1722030910}
+  callFont: {fileID: 11400000, guid: d4f993ae9965a5b48b6f665aec960a94, type: 2}
   callerText: {fileID: 2137127026}
   dialogText: {fileID: 91998514}
   tipText: {fileID: 1046686115}
@@ -16154,6 +16157,14 @@ MonoBehaviour:
   - 0
   door: {fileID: 1549421198}
   ajarDegrees: 30
+  lowHorrorDrone: {fileID: 8300000, guid: 902a81770d97f9547a6c13888467a77a, type: 3}
+  heartbeat: {fileID: 8300000, guid: 903a81770d97f9547a6c13888467a77a, type: 3}
+  loseSting: {fileID: 8300000, guid: 1d2c3b4a5e6f708192a3b4c5d6e7f809, type: 3}
+  droneVolume: 0.22
+  heartbeatVolume: 1
+  loseStingVolume: 1
+  jumpscareApproachDuration: 0.45
+  jumpscareDistance: 0.65
   silhouette: {fileID: 116644606}
   silhouetteRoot: {fileID: 1276495899}
   farPoint: {fileID: 1938917034}
@@ -16582,8 +16593,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 30}
-  m_SizeDelta: {x: 700, y: 60}
+  m_AnchoredPosition: {x: 0, y: 55}
+  m_SizeDelta: {x: 700, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1682725804 stripped
 GameObject:

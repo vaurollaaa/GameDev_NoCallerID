@@ -26,6 +26,7 @@ public class PhoneCallManager : MonoBehaviour
     [Header("Telepon")]
     public Transform phone;              // objek Telepon (untuk bergetar)
     public AudioSource ringAudio;
+    [Range(0f, 1f)] public float lowShieldRingVolume = 0.2f;
 
     [Header("Kamera")]
     public Camera cam;
@@ -36,6 +37,7 @@ public class PhoneCallManager : MonoBehaviour
     [Header("UI")]
     public TMP_Text promptText;          // TextTelepon
     public GameObject panelCall;
+    public TMP_FontAsset callFont;
     public TMP_Text callerText;
     public TMP_Text dialogText;
     public TMP_Text tipText;
@@ -55,10 +57,12 @@ public class PhoneCallManager : MonoBehaviour
     bool continuePressed;
     bool ringing, answered;
     string lastTip = "";
+    float ringBaseVolume;
 
     void Awake()
     {
         Instance = this;
+        if (ringAudio) ringBaseVolume = ringAudio.volume;
         if (promptText) promptText.gameObject.SetActive(false);
         if (panelCall) panelCall.SetActive(false);
     }
@@ -69,6 +73,54 @@ public class PhoneCallManager : MonoBehaviour
         btnVerify.onClick.AddListener(() => Choose(1));
         btnClose.onClick.AddListener(() => Choose(2));
         btnContinue.onClick.AddListener(() => continuePressed = true);
+        ApplyCallUiStyle();
+    }
+
+    void ApplyCallUiStyle()
+    {
+        if (callFont)
+        {
+            foreach (TMP_Text text in panelCall.GetComponentsInChildren<TMP_Text>(true))
+                text.font = callFont;
+        }
+
+        callerText.color = new Color32(224, 184, 137, 255);
+        dialogText.color = new Color32(238, 232, 218, 255);
+        tipText.color = new Color32(190, 210, 185, 255);
+        callerText.alignment = TextAlignmentOptions.Center;
+        dialogText.alignment = TextAlignmentOptions.Center;
+        tipText.alignment = TextAlignmentOptions.Center;
+
+        Image panelImage = panelCall.GetComponent<Image>();
+        if (panelImage)
+        {
+            panelImage.color = new Color32(15, 19, 24, 248);
+
+            Outline outline = panelCall.GetComponent<Outline>();
+            if (!outline) outline = panelCall.AddComponent<Outline>();
+            outline.effectColor = new Color32(152, 67, 55, 255);
+            outline.effectDistance = new Vector2(4f, 4f);
+            outline.useGraphicAlpha = false;
+
+            Shadow shadow = panelCall.GetComponent<Shadow>();
+            if (!shadow) shadow = panelCall.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.75f);
+            shadow.effectDistance = new Vector2(0f, -9f);
+            shadow.useGraphicAlpha = true;
+
+            GameObject accent = new GameObject("CallPanelAccent",
+                typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            RectTransform accentRect = accent.GetComponent<RectTransform>();
+            accentRect.SetParent(panelCall.transform, false);
+            accentRect.anchorMin = new Vector2(0.04f, 0.91f);
+            accentRect.anchorMax = new Vector2(0.96f, 0.92f);
+            accentRect.offsetMin = Vector2.zero;
+            accentRect.offsetMax = Vector2.zero;
+            Image accentImage = accent.GetComponent<Image>();
+            accentImage.color = new Color32(164, 75, 58, 230);
+            accentImage.raycastTarget = false;
+            accentRect.SetAsFirstSibling();
+        }
     }
 
     void Update()
@@ -123,6 +175,9 @@ public class PhoneCallManager : MonoBehaviour
     {
         ringing = true;
         answered = false;
+        ringAudio.volume = shields == 1
+            ? ringBaseVolume * lowShieldRingVolume
+            : ringBaseVolume;
         ringAudio.Play();
         promptText.gameObject.SetActive(true);
 
@@ -137,6 +192,7 @@ public class PhoneCallManager : MonoBehaviour
 
         ringing = false;
         ringAudio.Stop();
+        ringAudio.volume = ringBaseVolume;
         promptText.gameObject.SetActive(false);
     }
 
@@ -178,6 +234,7 @@ public class PhoneCallManager : MonoBehaviour
 
         HUDManager.Instance.SetScore(score);
         HUDManager.Instance.SetShields(shields);
+        if (env) env.SetHorrorAudio(shields);
 
         string wrongTip = call.tipWrong;
         if (choice == 0 && !string.IsNullOrEmpty(call.tipGiveWrong))   wrongTip = call.tipGiveWrong;

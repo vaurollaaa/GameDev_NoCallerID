@@ -20,6 +20,16 @@ public class ShieldEnvironment : MonoBehaviour
     public DoorController door;
     public float ajarDegrees = 12f;     // Perisai 1: terbuka sedikit
 
+    [Header("Audio horor")]
+    public AudioClip lowHorrorDrone;
+    public AudioClip heartbeat;
+    public AudioClip loseSting;
+    [Range(0f, 1f)] public float droneVolume = 0.22f;
+    [Range(0f, 1f)] public float heartbeatVolume = 1f;
+    [Range(0f, 1f)] public float loseStingVolume = 1f;
+    public float jumpscareApproachDuration = 0.45f;
+    public float jumpscareDistance = 0.65f;
+
     [Header("Siluet")]
     public GameObject silhouette;
     [Tooltip("Opsional: empty object induk siluet, supaya bisa maju mendekat")]
@@ -51,6 +61,9 @@ public class ShieldEnvironment : MonoBehaviour
     bool inited;
     Coroutine routine;
     Coroutine nightRoutine;
+    AudioSource droneSource;
+    AudioSource heartbeatSource;
+    AudioSource loseStingSource;
 
     void Start()
     {
@@ -96,6 +109,7 @@ public class ShieldEnvironment : MonoBehaviour
         Init();
         RestoreNight();
         shield = Mathf.Clamp(shield, 0, 3);
+        SetHorrorAudio(shield);
 
         float full = door ? door.openAngle : 90f;
         float mul = 1f;
@@ -140,22 +154,106 @@ public class ShieldEnvironment : MonoBehaviour
             {
                 silhouette.SetActive(false);
             }
-            if (showSil && silhouetteRoot && silPoint) silPos = silPoint.position;
+            if (showSil && silhouetteRoot && silPoint && shield > 0)
+                silPos = silPoint.position;
         }
 
         if (routine != null) StopCoroutine(routine);
         routine = StartCoroutine(Transition(time, mul, col, silPos, screen, -1f));
     }
 
+    public void SetHorrorAudio(int shield)
+    {
+        bool tense = shield <= 1;
+        bool heartbeatTense = shield <= 1;
+        if (lowHorrorDrone)
+        {
+            if (!droneSource)
+            {
+                droneSource = gameObject.AddComponent<AudioSource>();
+                droneSource.playOnAwake = false;
+                droneSource.spatialBlend = 0f;
+                droneSource.loop = true;
+                droneSource.clip = lowHorrorDrone;
+                droneSource.volume = droneVolume;
+            }
+            if (tense && !droneSource.isPlaying) droneSource.Play();
+            else if (!tense && droneSource.isPlaying) droneSource.Stop();
+        }
+
+        if (heartbeat)
+        {
+            if (!heartbeatSource)
+            {
+                heartbeatSource = gameObject.AddComponent<AudioSource>();
+                heartbeatSource.playOnAwake = false;
+                heartbeatSource.spatialBlend = 0f;
+                heartbeatSource.priority = 0;
+                heartbeatSource.loop = true;
+            }
+            heartbeatSource.clip = heartbeat;
+            heartbeatSource.volume = heartbeatVolume;
+            heartbeatSource.ignoreListenerPause = true;
+
+            if (heartbeatTense && !heartbeatSource.isPlaying) heartbeatSource.Play();
+            else if (!heartbeatTense && heartbeatSource.isPlaying) heartbeatSource.Stop();
+        }
+    }
+
     public IEnumerator PlayLose()
     {
-        SetShield(0, 3f);
-        yield return new WaitForSeconds(3.5f);
+        SetShield(0, jumpscareApproachDuration);
+        if (droneSource && droneSource.isPlaying) droneSource.Stop();
+        if (heartbeatSource && heartbeatSource.isPlaying) heartbeatSource.Stop();
+        if (loseSting)
+        {
+            if (!loseStingSource)
+            {
+                loseStingSource = gameObject.AddComponent<AudioSource>();
+                loseStingSource.playOnAwake = false;
+                loseStingSource.spatialBlend = 0f;
+                loseStingSource.priority = 0;
+            }
+            loseStingSource.PlayOneShot(loseSting, loseStingVolume);
+        }
+
+        yield return StartCoroutine(ApproachCamera());
+        yield return new WaitForSeconds(2.5f);
+    }
+
+    IEnumerator ApproachCamera()
+    {
+        Camera scareCamera = Camera.main;
+        if (!silhouetteRoot || !scareCamera) yield break;
+
+        Vector3 start = silhouetteRoot.position;
+        Vector3 direction = start - scareCamera.transform.position;
+        direction.y = 0f;
+        float startDistance = direction.magnitude;
+        if (startDistance <= 0.01f) yield break;
+
+        direction /= startDistance;
+        float endDistance = Mathf.Min(jumpscareDistance, startDistance * 0.3f);
+        Vector3 end = scareCamera.transform.position + direction * endDistance;
+        end.y = start.y;
+
+        float elapsed = 0f;
+        while (elapsed < jumpscareApproachDuration)
+        {
+            elapsed += Time.deltaTime;
+            float progress = Mathf.Clamp01(elapsed / jumpscareApproachDuration);
+            float easedProgress = 1f - Mathf.Pow(1f - progress, 3f);
+            silhouetteRoot.position = Vector3.Lerp(start, end, easedProgress);
+            yield return null;
+        }
+
+        silhouetteRoot.position = end;
     }
 
     public IEnumerator PlayWin()
     {
         Init();
+        SetHorrorAudio(3);
         if (silhouette) silhouette.SetActive(false);
         if (door) door.MoveTo(door.openAngle, 4f);
         if (flicker) flicker.blackoutChance = 0f;
