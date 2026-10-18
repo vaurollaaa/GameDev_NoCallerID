@@ -95,10 +95,14 @@ public class HUDManager : MonoBehaviour
         hudSeated.SetActive(false);
         panelResult.SetActive(true);
 
-        resultTitle.text = win ? "MENANG" : "Belum berhasil, coba lagi";
+        resultTitle.text = win ? "MENANG" : "KALAH";
         resultScore.text = "Skor: " + score;
         resultShield.text = "Perisai tersisa: " + shields;
         resultTip.text = tip;
+        resultTitle.alignment = TextAlignmentOptions.Center;
+        resultScore.alignment = TextAlignmentOptions.Center;
+        resultShield.alignment = TextAlignmentOptions.Center;
+        resultTip.alignment = TextAlignmentOptions.Center;
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;

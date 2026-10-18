@@ -5,9 +5,15 @@ public class DoorController : MonoBehaviour
     public float openAngle = 90f;   // ganti -90 kalau arahnya terbalik
     public float duration = 0.8f;   // lama buka/tutup untuk Toggle
 
+    [Header("Audio")]
+    public AudioClip creakClip;
+    [Range(0f, 1f)] public float creakVolume = 1f;
+    public bool randomizePitch = true;
+
     public bool IsOpen { get; private set; }
 
     Quaternion closedRot;
+    AudioSource audioSource;
     float current;      // sudut sekarang
     float startAngle;
     float target;
@@ -27,6 +33,23 @@ public class DoorController : MonoBehaviour
     // Gerak ke sudut tertentu (derajat dari posisi tertutup)
     public void MoveTo(float angle, float time)
     {
+        if (creakClip && Mathf.Abs(angle) > Mathf.Abs(current) + 1f)
+        {
+            if (!audioSource)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.playOnAwake = false;
+                audioSource.spatialBlend = 1f;
+                audioSource.minDistance = 2f;
+                audioSource.maxDistance = 18f;
+            }
+            if (randomizePitch)
+            {
+                audioSource.pitch = Random.Range(0.93f, 1.07f);
+            }
+            audioSource.PlayOneShot(creakClip, creakVolume);
+        }
+
         IsOpen = Mathf.Abs(angle) > 1f;
         startAngle = current;
         target = angle;
