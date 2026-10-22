@@ -4544,7 +4544,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 526793731}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 023eae39b1575924d828a746c2a3abf0, type: 3}
   m_Name: 
@@ -4564,6 +4564,9 @@ MonoBehaviour:
   resultScore: {fileID: 1465520571}
   resultShield: {fileID: 1681095846}
   resultTip: {fileID: 1620161816}
+  displayFont: {fileID: 11400000, guid: e076dddbe0016e54eb607a939d131260, type: 2}
+  interfaceFont: {fileID: 11400000, guid: d4f993ae9965a5b48b6f665aec960a94, type: 2}
+  gameSceneName: NoCallerID
   menuSceneName: MainMenu
 --- !u!1 &535784219 stripped
 GameObject:
@@ -5797,8 +5800,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 190}
-  m_SizeDelta: {x: 700, y: 90}
+  m_AnchoredPosition: {x: 0, y: 210}
+  m_SizeDelta: {x: 700, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &655151453
 PrefabInstance:
@@ -10860,6 +10863,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LightSwitch
   ceilingLight: {fileID: 315560104}
+  lightOnSound: {fileID: 8300000, guid: a6e42c1f8b7342a9a02f61c3d85b9704, type: 3}
+  lightOffSound: {fileID: 8300000, guid: b7f53d2a9c8643b0a13072d4e96ca815, type: 3}
+  toggleSoundVolume: 0.9
   interactUI: {fileID: 1634973758}
   interactDistance: 2.5
   requireLookAt: 1
@@ -13193,8 +13199,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 90}
-  m_SizeDelta: {x: 700, y: 60}
+  m_AnchoredPosition: {x: 0, y: 115}
+  m_SizeDelta: {x: 700, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!64 &1474046252
 MeshCollider:
@@ -14521,6 +14527,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChairInteract
   sitPoint: {fileID: 1603972028}
   interactUI: {fileID: 1719580303}
+  interactionSound: {fileID: 8300000, guid: e12a4c6f8b3d4590a71c25e6f4b8d032, type: 3}
+  interactionSoundVolume: 1
   requireLookAt: 1
   lookDistance: 3
   sittingCamOffset: {x: 0, y: 0.65, z: 0.15}
@@ -14617,6 +14625,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DoorController
   openAngle: 90
   duration: 0.8
+  creakClip: {fileID: 8300000, guid: 901a81770d97f9547a6c13888467a77a, type: 3}
+  closeImpactClip: {fileID: 8300000, guid: e12a4c6f8b3d4590a71c25e6f4b8d032, type: 3}
+  closeImpactVolume: 1
 --- !u!1 &1560804142
 GameObject:
   m_ObjectHideFlags: 0
@@ -16029,6 +16040,8 @@ MonoBehaviour:
   - {fileID: 1767234052}
   promptText: {fileID: 1605967145}
   panelCall: {fileID: 1722030910}
+  callFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  callerFont: {fileID: 11400000, guid: e076dddbe0016e54eb607a939d131260, type: 2}
   callerText: {fileID: 2137127026}
   dialogText: {fileID: 91998514}
   tipText: {fileID: 1046686115}
@@ -16154,6 +16167,14 @@ MonoBehaviour:
   - 0
   door: {fileID: 1549421198}
   ajarDegrees: 30
+  lowHorrorDrone: {fileID: 8300000, guid: 902a81770d97f9547a6c13888467a77a, type: 3}
+  heartbeat: {fileID: 8300000, guid: c8a64e3b0d9745c1b24183e5fa7db926, type: 3}
+  loseSting: {fileID: 8300000, guid: d9b75f4c1ea856d2c35294f60b8ec037, type: 3}
+  droneVolume: 0.22
+  heartbeatVolume: 1
+  loseStingVolume: 1
+  jumpscareApproachDuration: 0.45
+  jumpscareDistance: 0.65
   silhouette: {fileID: 116644606}
   silhouetteRoot: {fileID: 1276495899}
   farPoint: {fileID: 1938917034}
@@ -16582,8 +16603,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 30}
-  m_SizeDelta: {x: 700, y: 60}
+  m_AnchoredPosition: {x: 0, y: 55}
+  m_SizeDelta: {x: 700, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1682725804 stripped
 GameObject:
@@ -18090,7 +18111,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 526793736}
         m_TargetAssemblyTypeName: HUDManager, Assembly-CSharp
-        m_MethodName: OnReplay
+        m_MethodName: OnMenu
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -19101,6 +19122,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LightSwitch
   ceilingLight: {fileID: 260197866}
+  lightOnSound: {fileID: 8300000, guid: a6e42c1f8b7342a9a02f61c3d85b9704, type: 3}
+  lightOffSound: {fileID: 8300000, guid: b7f53d2a9c8643b0a13072d4e96ca815, type: 3}
+  toggleSoundVolume: 0.9
   interactUI: {fileID: 1333707813}
   interactDistance: 2.5
   requireLookAt: 1

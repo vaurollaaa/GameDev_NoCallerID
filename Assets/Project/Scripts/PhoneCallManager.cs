@@ -36,6 +36,8 @@ public class PhoneCallManager : MonoBehaviour
     [Header("UI")]
     public TMP_Text promptText;          // TextTelepon
     public GameObject panelCall;
+    public TMP_FontAsset callFont;
+    public TMP_FontAsset callerFont;
     public TMP_Text callerText;
     public TMP_Text dialogText;
     public TMP_Text tipText;
@@ -56,6 +58,9 @@ public class PhoneCallManager : MonoBehaviour
     bool ringing, answered;
     string lastTip = "";
 
+    static readonly Color32 CallPanelColor = new Color32(15, 19, 24, 248);
+    static readonly Color32 CallButtonColor = new Color32(40, 48, 58, 255);
+
     void Awake()
     {
         Instance = this;
@@ -65,10 +70,143 @@ public class PhoneCallManager : MonoBehaviour
 
     void Start()
     {
-        btnGive.onClick.AddListener(() => Choose(0));
-        btnVerify.onClick.AddListener(() => Choose(1));
-        btnClose.onClick.AddListener(() => Choose(2));
-        btnContinue.onClick.AddListener(() => continuePressed = true);
+        if (btnGive) btnGive.onClick.AddListener(() => Choose(0));
+        if (btnVerify) btnVerify.onClick.AddListener(() => Choose(1));
+        if (btnClose) btnClose.onClick.AddListener(() => Choose(2));
+        if (btnContinue) btnContinue.onClick.AddListener(() => continuePressed = true);
+        ApplyCallUiStyle();
+    }
+
+    void ApplyCallUiStyle()
+    {
+        if (!panelCall) return;
+
+        if (callFont)
+        {
+            foreach (TMP_Text text in panelCall.GetComponentsInChildren<TMP_Text>(true))
+                text.font = callFont;
+        }
+
+        Image panelImage = panelCall.GetComponent<Image>();
+        if (panelImage)
+        {
+            panelImage.color = CallPanelColor;
+            panelImage.raycastTarget = false;
+
+            Outline outline = panelCall.GetComponent<Outline>();
+            if (!outline) outline = panelCall.AddComponent<Outline>();
+            outline.effectColor = new Color32(117, 66, 59, 230);
+            outline.effectDistance = new Vector2(2f, 2f);
+            outline.useGraphicAlpha = false;
+
+            Shadow shadow = panelCall.GetComponent<Shadow>();
+            if (!shadow) shadow = panelCall.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.75f);
+            shadow.effectDistance = new Vector2(0f, -9f);
+            shadow.useGraphicAlpha = true;
+        }
+
+        if (callerText)
+        {
+            if (callerFont) callerText.font = callerFont;
+            callerText.color = new Color32(217, 166, 126, 255);
+            callerText.alignment = TextAlignmentOptions.Center;
+            callerText.fontSize = 38f;
+            callerText.enableAutoSizing = true;
+            callerText.fontSizeMin = 28f;
+            callerText.fontSizeMax = 40f;
+            callerText.characterSpacing = 2f;
+            callerText.fontStyle = FontStyles.Bold;
+            callerText.textWrappingMode = TextWrappingModes.NoWrap;
+            SetCallElementLayout(callerText.rectTransform, new Vector2(780f, 60f), new Vector2(0f, 265f));
+        }
+
+        if (dialogText)
+        {
+            dialogText.color = new Color32(238, 232, 218, 255);
+            dialogText.alignment = TextAlignmentOptions.MidlineLeft;
+            dialogText.fontSize = 34f;
+            dialogText.enableAutoSizing = true;
+            dialogText.fontSizeMin = 26f;
+            dialogText.fontSizeMax = 34f;
+            dialogText.characterSpacing = 0f;
+            dialogText.margin = new Vector4(30f, 18f, 30f, 18f);
+            dialogText.textWrappingMode = TextWrappingModes.Normal;
+            SetCallElementLayout(dialogText.rectTransform, new Vector2(800f, 190f), new Vector2(0f, 105f));
+        }
+
+        if (tipText)
+        {
+            tipText.color = new Color32(190, 210, 185, 255);
+            tipText.alignment = TextAlignmentOptions.MidlineLeft;
+            tipText.fontSize = 26f;
+            tipText.enableAutoSizing = true;
+            tipText.fontSizeMin = 21f;
+            tipText.fontSizeMax = 27f;
+            tipText.margin = new Vector4(24f, 12f, 24f, 12f);
+            tipText.textWrappingMode = TextWrappingModes.Normal;
+            SetCallElementLayout(tipText.rectTransform, new Vector2(800f, 100f), new Vector2(0f, -160f));
+        }
+
+        SetCallDecoration("CallMessageBacking", new Vector2(820f, 210f), new Vector2(0f, 105f),
+            new Color32(24, 29, 35, 255));
+        SetCallDecoration("CallTipBacking", new Vector2(820f, 110f), new Vector2(0f, -160f),
+            new Color32(28, 37, 34, 255));
+        SetCallDecoration("CallPanelAccent", new Vector2(720f, 3f), new Vector2(0f, 220f),
+            new Color32(164, 75, 58, 230));
+
+        StyleCallButton(btnGive, new Vector2(-275f, -45f));
+        StyleCallButton(btnVerify, new Vector2(0f, -45f));
+        StyleCallButton(btnClose, new Vector2(275f, -45f));
+        if (btnContinue)
+        {
+            SetCallElementLayout(btnContinue.GetComponent<RectTransform>(), new Vector2(280f, 62f), new Vector2(0f, -263f));
+            if (btnContinue.image) btnContinue.image.color = new Color32(107, 57, 51, 255);
+            foreach (TMP_Text label in btnContinue.GetComponentsInChildren<TMP_Text>(true))
+                label.color = Color.white;
+        }
+    }
+
+    void SetCallElementLayout(RectTransform rect, Vector2 size, Vector2 position)
+    {
+        if (!rect) return;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+    }
+
+    void SetCallDecoration(string objectName, Vector2 size, Vector2 position, Color color)
+    {
+        Transform existing = panelCall.transform.Find(objectName);
+        GameObject decoration = existing
+            ? existing.gameObject
+            : new GameObject(objectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+
+        RectTransform rect = decoration.GetComponent<RectTransform>();
+        if (!existing) rect.SetParent(panelCall.transform, false);
+        SetCallElementLayout(rect, size, position);
+
+        Image image = decoration.GetComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        rect.SetAsFirstSibling();
+    }
+
+    void StyleCallButton(Button button, Vector2 position)
+    {
+        if (!button) return;
+        SetCallElementLayout(button.GetComponent<RectTransform>(), new Vector2(240f, 72f), position);
+        if (button.image) button.image.color = CallButtonColor;
+
+        foreach (TMP_Text label in button.GetComponentsInChildren<TMP_Text>(true))
+        {
+            label.color = new Color32(232, 229, 219, 255);
+            label.fontSize = 26f;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 20f;
+            label.fontSizeMax = 28f;
+        }
     }
 
     void Update()
@@ -86,7 +224,8 @@ public class PhoneCallManager : MonoBehaviour
         shields = 3;
         score = 0;
         if (env) env.SetShield(3, 0f);   // reset lingkungan ke kondisi normal
-        HUDManager.Instance.ShowSeated();
+        if (HUDManager.Instance != null)
+            HUDManager.Instance.ShowSeated();
         StartCoroutine(GameLoop());
     }
 
@@ -110,13 +249,15 @@ public class PhoneCallManager : MonoBehaviour
             if (shields <= 0)
             {
                 if (env) yield return StartCoroutine(env.PlayLose());
-                HUDManager.Instance.ShowResult(false, score, 0, lastTip);
+                if (HUDManager.Instance != null)
+                    HUDManager.Instance.ShowResult(false, score, 0, lastTip);
                 yield break;
             }
         }
 
         if (env) yield return StartCoroutine(env.PlayWin());
-        HUDManager.Instance.ShowResult(true, score, shields, lastTip);
+        if (HUDManager.Instance != null)
+            HUDManager.Instance.ShowResult(true, score, shields, lastTip);
     }
 
     IEnumerator RingUntilAnswered()
@@ -154,7 +295,9 @@ public class PhoneCallManager : MonoBehaviour
 
         // tampilkan panel
         ResetButtons();
-        callerText.text = call.callerName;
+        callerText.text = string.IsNullOrWhiteSpace(call.callerName)
+            ? "NOMOR TIDAK DIKENAL"
+            : call.callerName.ToUpperInvariant();
         dialogText.text = call.dialog;
         tipText.gameObject.SetActive(false);
         btnContinue.gameObject.SetActive(false);
@@ -176,17 +319,21 @@ public class PhoneCallManager : MonoBehaviour
         else
             shields = Mathf.Max(0, shields - 1);
 
-        HUDManager.Instance.SetScore(score);
-        HUDManager.Instance.SetShields(shields);
+        if (HUDManager.Instance != null)
+        {
+            HUDManager.Instance.SetScore(score);
+            HUDManager.Instance.SetShields(shields);
+        }
+        if (env) env.SetHorrorAudio(shields);
 
         string wrongTip = call.tipWrong;
         if (choice == 0 && !string.IsNullOrEmpty(call.tipGiveWrong))   wrongTip = call.tipGiveWrong;
         if (choice == 1 && !string.IsNullOrEmpty(call.tipVerifyWrong)) wrongTip = call.tipVerifyWrong;
         if (choice == 2 && !string.IsNullOrEmpty(call.tipCloseWrong))  wrongTip = call.tipCloseWrong;
         lastTip = correct ? call.tipCorrect : wrongTip;
-        tipText.text = lastTip;
-        tipText.gameObject.SetActive(true);
-        btnContinue.gameObject.SetActive(true);
+        if (tipText) tipText.text = lastTip;
+        if (tipText) tipText.gameObject.SetActive(true);
+        if (btnContinue) btnContinue.gameObject.SetActive(true);
 
         yield return new WaitUntil(() => continuePressed);
 
@@ -207,9 +354,9 @@ public class PhoneCallManager : MonoBehaviour
 
     void ResetButtons()
     {
-        btnGive.image.color = Color.white;
-        btnVerify.image.color = Color.white;
-        btnClose.image.color = Color.white;
+        btnGive.image.color = CallButtonColor;
+        btnVerify.image.color = CallButtonColor;
+        btnClose.image.color = CallButtonColor;
     }
 
     IEnumerator MoveCamera(Vector3 pos, Quaternion rot, float duration)
