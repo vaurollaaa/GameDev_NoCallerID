@@ -76,6 +76,12 @@ public class ShieldEnvironment : MonoBehaviour
     {
         if (inited) return;
         inited = true;
+        if (!ceilingLight)
+        {
+            Debug.LogWarning("ShieldEnvironment requires a ceilingLight reference.");
+            return;
+        }
+
         flicker = ceilingLight.GetComponent<LightFlicker>();
         normalIntensity = flicker ? flicker.BaseIntensity : ceilingLight.intensity;
         nightBase = nightLight ? nightLight.intensity : 0f;
@@ -86,6 +92,7 @@ public class ShieldEnvironment : MonoBehaviour
 
     void SetBase(float v)
     {
+        if (!ceilingLight) return;
         if (flicker) flicker.BaseIntensity = v;
         else ceilingLight.intensity = v;
     }
@@ -299,6 +306,11 @@ public class ShieldEnvironment : MonoBehaviour
 
     IEnumerator Transition(float time, float mul, Color col, Vector3? silPos, float screen, float sun)
     {
+        if (!ceilingLight)
+        {
+            yield break;
+        }
+
         float i0 = GetBase(), i1 = normalIntensity * mul;
         Color c0 = ceilingLight.color;
         Vector3 p0 = silhouetteRoot ? silhouetteRoot.position : Vector3.zero;

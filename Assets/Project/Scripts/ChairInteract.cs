@@ -25,10 +25,15 @@ public class ChairInteract : MonoBehaviour
     [Tooltip("Mulai panggilan telepon otomatis begitu pemain duduk")]
     public bool startPhoneGameOnSit = true;
 
+    [Header("Audio Interaksi")]
+    public AudioClip interactionSound;
+    [Range(0f, 1f)] public float interactionSoundVolume = 1f;
+
     private Transform playerRoot;
     private CharacterController playerController;
     private Animator playerAnimator;
     private MaleChara maleCharaScript;
+    private AudioSource audioSource;
     private bool isSitting = false;
     private bool gameStarted = false; // BARU
 
@@ -101,6 +106,7 @@ public class ChairInteract : MonoBehaviour
     void SitDown()
     {
         isSitting = true;
+        PlayInteractionSound();
         originalPos = playerRoot.position;
         originalRot = playerRoot.rotation;
 
@@ -131,6 +137,7 @@ public class ChairInteract : MonoBehaviour
     void StandUp()
     {
         isSitting = false;
+        PlayInteractionSound();
         playerRoot.position = originalPos;
         playerRoot.rotation = Quaternion.Euler(0f, originalRot.eulerAngles.y, 0f);
 
@@ -143,5 +150,21 @@ public class ChairInteract : MonoBehaviour
 
         if (playerController != null) playerController.enabled = true;
         if (playerAnimator != null) playerAnimator.SetBool("isSitting", false);
+    }
+
+    void PlayInteractionSound()
+    {
+        if (!interactionSound) return;
+
+        if (!audioSource)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 1f;
+            audioSource.minDistance = 1f;
+            audioSource.maxDistance = 12f;
+        }
+
+        audioSource.PlayOneShot(interactionSound, interactionSoundVolume);
     }
 }
