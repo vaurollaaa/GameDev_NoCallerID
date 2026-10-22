@@ -249,15 +249,26 @@ public class PhoneCallManager : MonoBehaviour
             if (shields <= 0)
             {
                 if (env) yield return StartCoroutine(env.PlayLose());
-                if (HUDManager.Instance != null)
-                    HUDManager.Instance.ShowResult(false, score, 0, lastTip);
+                ShowResultSafely(false);
                 yield break;
             }
         }
 
         if (env) yield return StartCoroutine(env.PlayWin());
+        ShowResultSafely(true);
+    }
+
+    // Tampilkan result sambil memastikan kursor bebas dan script pemain tidak menguncinya lagi
+    void ShowResultSafely(bool win)
+    {
+        foreach (var m in disableDuringCall) if (m) m.enabled = false;
+        foreach (var m in disableWhileSeated) if (m) m.enabled = false;
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
         if (HUDManager.Instance != null)
-            HUDManager.Instance.ShowResult(true, score, shields, lastTip);
+            HUDManager.Instance.ShowResult(win, score, win ? shields : 0, lastTip);
     }
 
     IEnumerator RingUntilAnswered()
