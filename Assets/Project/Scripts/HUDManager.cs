@@ -28,7 +28,12 @@ public class HUDManager : MonoBehaviour
     public TMP_Text resultShield;
     public TMP_Text resultTip;
 
+    [Header("Tampilan")]
+    public TMP_FontAsset displayFont;
+    public TMP_FontAsset interfaceFont;
+
     [Header("Scene")]
+    public string gameSceneName = "NoCallerID";
     public string menuSceneName = "MainMenu";
 
     Coroutine objectiveRoutine;
@@ -42,8 +47,88 @@ public class HUDManager : MonoBehaviour
     {
         Instance = this;
         Time.timeScale = 1f;
+        ApplyTypography();
+        BuildResultFrame();
         ShowExplore();
         if (objectiveText) objectiveText.gameObject.SetActive(false);
+    }
+
+    void ApplyTypography()
+    {
+        if (displayFont && resultTitle)
+        {
+            resultTitle.font = displayFont;
+            resultTitle.characterSpacing = 2f;
+        }
+
+        if (!interfaceFont) return;
+
+        TMP_Text[] interfaceTexts = { objectiveText, scoreText, resultScore, resultShield, resultTip };
+        foreach (TMP_Text text in interfaceTexts)
+        {
+            if (text) text.font = interfaceFont;
+        }
+    }
+
+    void BuildResultFrame()
+    {
+        if (!panelResult || panelResult.transform.Find("ResultBackdrop")) return;
+
+        Image backdrop = CreateImage("ResultBackdrop", panelResult.transform, new Color(0.015f, 0.02f, 0.03f, 0.82f));
+        RectTransform backdropRect = (RectTransform)backdrop.transform;
+        backdropRect.anchorMin = Vector2.zero;
+        backdropRect.anchorMax = Vector2.one;
+        backdropRect.offsetMin = Vector2.zero;
+        backdropRect.offsetMax = Vector2.zero;
+        backdrop.transform.SetAsFirstSibling();
+
+        Image card = CreateImage("ResultFrame", backdrop.transform, new Color(0.035f, 0.045f, 0.06f, 0.97f));
+        RectTransform cardRect = (RectTransform)card.transform;
+        cardRect.anchorMin = new Vector2(0.5f, 0.5f);
+        cardRect.anchorMax = new Vector2(0.5f, 0.5f);
+        cardRect.sizeDelta = new Vector2(820f, 580f);
+        card.raycastTarget = false;
+
+        Outline outline = card.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.42f, 0.46f, 0.52f, 0.9f);
+        outline.effectDistance = new Vector2(2f, -2f);
+
+        Color accent = new Color(0.62f, 0.16f, 0.2f, 1f);
+        AddFrameBar(card.transform, "TopAccent", accent, new Vector2(150f, 4f), new Vector2(0f, 286f));
+        AddFrameBar(card.transform, "BottomAccent", accent, new Vector2(90f, 3f), new Vector2(0f, -286f));
+        AddCornerBars(card.transform, "TopLeft", accent, new Vector2(-402f, 282f), new Vector2(70f, 3f), new Vector2(3f, 70f));
+        AddCornerBars(card.transform, "TopRight", accent, new Vector2(402f, 282f), new Vector2(70f, 3f), new Vector2(3f, 70f), true);
+        AddCornerBars(card.transform, "BottomLeft", accent, new Vector2(-402f, -282f), new Vector2(70f, 3f), new Vector2(3f, 70f), false, true);
+        AddCornerBars(card.transform, "BottomRight", accent, new Vector2(402f, -282f), new Vector2(70f, 3f), new Vector2(3f, 70f), true, true);
+    }
+
+    Image CreateImage(string objectName, Transform parent, Color color)
+    {
+        GameObject imageObject = new GameObject(objectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        imageObject.layer = parent.gameObject.layer;
+        imageObject.transform.SetParent(parent, false);
+        Image image = imageObject.GetComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    void AddFrameBar(Transform parent, string objectName, Color color, Vector2 size, Vector2 position)
+    {
+        Image bar = CreateImage(objectName, parent, color);
+        RectTransform rect = (RectTransform)bar.transform;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+    }
+
+    void AddCornerBars(Transform parent, string objectName, Color color, Vector2 corner, Vector2 horizontalSize, Vector2 verticalSize, bool right = false, bool bottom = false)
+    {
+        float xDirection = right ? -1f : 1f;
+        float yDirection = bottom ? 1f : -1f;
+        AddFrameBar(parent, objectName + "Horizontal", color, horizontalSize, corner + new Vector2(xDirection * horizontalSize.x * 0.5f, 0f));
+        AddFrameBar(parent, objectName + "Vertical", color, verticalSize, corner + new Vector2(0f, yDirection * verticalSize.y * 0.5f));
     }
 
     // ---------- Mode HUD ----------
@@ -96,6 +181,7 @@ public class HUDManager : MonoBehaviour
         panelResult.SetActive(true);
 
         resultTitle.text = win ? "MENANG" : "KALAH";
+        resultTitle.color = win ? new Color(0.86f, 0.77f, 0.57f) : new Color(0.82f, 0.28f, 0.31f);
         resultScore.text = "Skor: " + score;
         resultShield.text = "Perisai tersisa: " + shields;
         resultTip.text = tip;
@@ -110,12 +196,18 @@ public class HUDManager : MonoBehaviour
 
     public void OnReplay()
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
     }
 
     public void OnMenu()
     {
-        SceneManager.LoadScene(menuSceneName);
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        SceneManager.LoadScene(menuSceneName, LoadSceneMode.Single);
     }
 
     // ---------- Tes cepat dari Inspector (Play mode) ----------

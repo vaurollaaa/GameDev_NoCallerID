@@ -906,6 +906,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   panelHowTo: {fileID: 533226736}
   gameSceneName: NoCallerID
+  backdropSceneName: NoCallerID
+  backdropCamera: {fileID: 1658954870}
+  staticBackground: {fileID: 765442237}
   title: {fileID: 1435812915}
   titleColor: {r: 0.91, g: 0.91, b: 0.91, a: 1}
   flickerColor: {r: 0.45, g: 0.1, b: 0.1, a: 1}

@@ -5,6 +5,9 @@ public class LightSwitch : MonoBehaviour
 {
     [Header("Referensi Lampu")]
     public Light ceilingLight;
+    public AudioClip lightOnSound;
+    public AudioClip lightOffSound;
+    [Range(0f, 1f)] public float toggleSoundVolume = 0.9f;
 
     [Header("UI Interaksi")]
     public GameObject interactUI;
@@ -20,6 +23,7 @@ public class LightSwitch : MonoBehaviour
     public MaleChara playerScript;
 
     private bool isOn;
+    private AudioSource audioSource;
 
     void Start()
     {
@@ -85,6 +89,20 @@ public class LightSwitch : MonoBehaviour
     {
         isOn = !isOn;
         if (ceilingLight != null) ceilingLight.enabled = isOn;
+
+        AudioClip sound = isOn ? lightOnSound : lightOffSound;
+        if (sound)
+        {
+            if (!audioSource)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.playOnAwake = false;
+                audioSource.spatialBlend = 0f;
+                audioSource.priority = 32;
+            }
+
+            audioSource.PlayOneShot(sound, toggleSoundVolume);
+        }
     }
 
     void OnDrawGizmosSelected()

@@ -1,11 +1,17 @@
+using System.Collections;
+using UnityEngine.EventSystems;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using TMPro;
 
 public class MainMenu : MonoBehaviour
 {
     public GameObject panelHowTo;
     public string gameSceneName = "NoCallerID";
+    public string backdropSceneName = "NoCallerID";
+    public Camera backdropCamera;
+    public GameObject staticBackground;
 
     [Header("Efek judul (opsional)")]
     public TMP_Text title;
@@ -21,7 +27,177 @@ public class MainMenu : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         if (panelHowTo) panelHowTo.SetActive(false);
+        if (staticBackground) staticBackground.SetActive(false);
+        if (backdropCamera)
+        {
+            foreach (AudioListener listener in backdropCamera.GetComponents<AudioListener>())
+                listener.enabled = false;
+        }
         nextFlicker = Time.time + Random.Range(2f, 5f);
+        if (!string.IsNullOrWhiteSpace(backdropSceneName))
+            StartCoroutine(LoadBackdrop());
+    }
+
+    IEnumerator LoadBackdrop()
+    {
+        var load = SceneManager.LoadSceneAsync(backdropSceneName, LoadSceneMode.Additive);
+        if (load == null)
+        {
+            Debug.LogError($"Could not load menu backdrop scene '{backdropSceneName}'.");
+            yield break;
+        }
+
+        while (!load.isDone)
+            yield return null;
+
+        Scene backdropScene = SceneManager.GetSceneByName(backdropSceneName);
+        if (!backdropScene.IsValid() || !backdropScene.isLoaded)
+        {
+            Debug.LogError($"Menu backdrop scene '{backdropSceneName}' did not load.");
+            yield break;
+        }
+
+        if (!SceneManager.SetActiveScene(backdropScene))
+            Debug.LogError($"Could not activate menu backdrop scene '{backdropSceneName}'.");
+
+        yield return null;
+
+        Camera sceneCamera = null;
+        ShieldEnvironment environment = null;
+        GameObject player = null;
+
+        foreach (GameObject root in backdropScene.GetRootGameObjects())
+        {
+            foreach (Camera sceneCameraComponent in root.GetComponentsInChildren<Camera>(true))
+            {
+                if (sceneCameraComponent.CompareTag("MainCamera"))
+                    sceneCamera = sceneCameraComponent;
+                sceneCameraComponent.enabled = false;
+            }
+
+            foreach (AudioListener listener in root.GetComponentsInChildren<AudioListener>(true))
+                listener.enabled = false;
+
+            foreach (Canvas canvas in root.GetComponentsInChildren<Canvas>(true))
+                canvas.enabled = false;
+
+            foreach (EventSystem eventSystem in root.GetComponentsInChildren<EventSystem>(true))
+                eventSystem.enabled = false;
+
+            foreach (AudioSource source in root.GetComponentsInChildren<AudioSource>(true))
+            {
+                source.Stop();
+                source.enabled = false;
+            }
+
+            foreach (MonoBehaviour component in root.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (component is ShieldEnvironment shieldEnvironment)
+                {
+                    environment = shieldEnvironment;
+                    continue;
+                }
+
+                if (component is DoorController || component is SilhouetteIdle)
+                    continue;
+
+                component.StopAllCoroutines();
+                component.enabled = false;
+            }
+
+            if (!player)
+            {
+                foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (child.CompareTag("Player"))
+                    {
+                        player = child.gameObject;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (player)
+        {
+            foreach (Renderer renderer in player.GetComponentsInChildren<Renderer>(true))
+                renderer.enabled = false;
+        }
+
+        if (sceneCamera && backdropCamera)
+        {
+            backdropCamera.transform.position = sceneCamera.transform.position;
+            backdropCamera.transform.rotation = sceneCamera.transform.rotation;
+            backdropCamera.fieldOfView = sceneCamera.fieldOfView;
+            backdropCamera.enabled = true;
+            foreach (Camera camera in FindObjectsByType<Camera>())
+            {
+                if (camera != backdropCamera)
+                    camera.enabled = false;
+            }
+
+            if (environment && environment.farPoint)
+            {
+                Vector3 target = environment.farPoint.position + Vector3.up;
+                backdropCamera.transform.rotation =
+                    Quaternion.LookRotation(target - backdropCamera.transform.position, Vector3.up);
+            }
+        }
+        else
+        {
+            Debug.LogError("The menu needs both a gameplay camera and a backdrop camera.");
+        }
+
+        if (environment)
+        {
+            environment.SetShield(2, 0f);
+        }
+        else
+        {
+            Debug.LogError($"Menu backdrop scene '{backdropSceneName}' is missing ShieldEnvironment.");
+        }
+
+        if (!SceneManager.SetActiveScene(gameObject.scene))
+            Debug.LogError("Could not restore the main menu as the active scene.");
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        ShowShieldBadge();
+    }
+
+    void ShowShieldBadge()
+    {
+        if (!title) return;
+
+        GameObject badge = new GameObject("MenuShieldBadge", typeof(RectTransform), typeof(Image));
+        badge.transform.SetParent(transform, false);
+        RectTransform badgeRect = (RectTransform)badge.transform;
+        badgeRect.anchorMin = Vector2.one;
+        badgeRect.anchorMax = Vector2.one;
+        badgeRect.pivot = Vector2.one;
+        badgeRect.anchoredPosition = new Vector2(-72f, -54f);
+        badgeRect.sizeDelta = new Vector2(330f, 58f);
+
+        Image background = badge.GetComponent<Image>();
+        background.color = new Color(0.025f, 0.03f, 0.035f, 0.82f);
+        background.raycastTarget = false;
+
+        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        labelObject.transform.SetParent(badge.transform, false);
+        RectTransform labelRect = (RectTransform)labelObject.transform;
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = new Vector2(12f, 0f);
+        labelRect.offsetMax = new Vector2(-12f, 0f);
+
+        TMP_Text label = labelObject.GetComponent<TMP_Text>();
+        label.font = title.font;
+        label.fontSize = 24f;
+        label.fontStyle = FontStyles.Bold;
+        label.color = new Color(0.92f, 0.76f, 0.7f);
+        label.alignment = TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+        label.text = "PERISAI TERSISA   2 / 3";
     }
 
     void Update()
@@ -36,7 +212,11 @@ public class MainMenu : MonoBehaviour
         title.color = Time.time < flickerEnd && Random.value > 0.3f ? flickerColor : titleColor;
     }
 
-    public void OnPlay() => SceneManager.LoadScene(gameSceneName);
+    public void OnPlay()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
+    }
     public void OnHowTo() => panelHowTo.SetActive(true);
     public void OnCloseHowTo() => panelHowTo.SetActive(false);
 
