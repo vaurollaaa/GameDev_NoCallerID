@@ -1,6 +1,6 @@
 using System.Collections;
 using UnityEngine;
-
+ 
 public class ShieldEnvironment : MonoBehaviour
 {
     [Header("Lampu plafon (Point Light)")]
@@ -15,11 +15,11 @@ public class ShieldEnvironment : MonoBehaviour
     public Color colorLose = new Color(1f, 0.4f, 0.35f);
     [Tooltip("Peluang mati total per perisai [0,1,2,3]. Hanya jalan kalau lampu punya LightFlicker")]
     public float[] blackoutChance = { 0.4f, 0.25f, 0.1f, 0f };
-
+ 
     [Header("Pintu")]
     public DoorController door;
     public float ajarDegrees = 12f;     // Perisai 1: terbuka sedikit
-
+ 
     [Header("Audio horor")]
     public AudioClip lowHorrorDrone;
     public AudioClip heartbeat;
@@ -29,18 +29,18 @@ public class ShieldEnvironment : MonoBehaviour
     [Range(0f, 1f)] public float loseStingVolume = 1f;
     public float jumpscareApproachDuration = 0.45f;
     public float jumpscareDistance = 0.65f;
-
+ 
     [Header("Siluet")]
     public GameObject silhouette;
     [Tooltip("Opsional: empty object induk siluet, supaya bisa maju mendekat")]
     public Transform silhouetteRoot;
     public Transform farPoint;          // posisi samar (Perisai 2)
     public Transform nearPoint;         // posisi lebih dekat (Perisai 1 dan kalah)
-
+ 
     [Header("Layar meredup saat kalah (opsional)")]
     public CanvasGroup fadeScreen;      // Image hitam full-screen + CanvasGroup
     public float loseScreenAlpha = 0.85f;
-
+ 
     [Header("Menang (pagi)")]
     public Color morningColor = new Color(1f, 0.88f, 0.65f);   // warna lampu plafon
     public float morningMul = 1.3f;
@@ -53,63 +53,85 @@ public class ShieldEnvironment : MonoBehaviour
     [Tooltip("Opsional: material skybox pagi. Kosongkan kalau belum ada")]
     public Material morningSkybox;
     public float morningDuration = 5f;
-
+ 
+    [Header("Menang: ambient dan kabut")]
+    public Color morningAmbient = new Color(0.72f, 0.58f, 0.48f);
+    public Color morningFogColor = new Color(1f, 0.85f, 0.66f);
+    public float morningFogDensity = 0.003f;
+ 
     LightFlicker flicker;
     float normalIntensity;
     float nightBase;
     Material originalSkybox;
+    Color originalAmbient;
+    Color originalFogColor;
+    float originalFogDensity;
     bool inited;
     Coroutine routine;
     Coroutine nightRoutine;
+    Coroutine envRoutine;
     AudioSource droneSource;
     AudioSource heartbeatSource;
     AudioSource loseStingSource;
-
+ 
     void Start()
     {
         Init();
         if (silhouette) silhouette.SetActive(false);        // siluet tersembunyi sejak awal
         if (morningSun) morningSun.gameObject.SetActive(false);   // matahari pagi mati sejak awal
     }
-
+ 
     void Init()
     {
         if (inited) return;
         inited = true;
+ 
+        // simpan suasana malam asli (langit, ambient, kabut)
+        originalSkybox = RenderSettings.skybox;
+        originalAmbient = RenderSettings.ambientLight;
+        originalFogColor = RenderSettings.fogColor;
+        originalFogDensity = RenderSettings.fogDensity;
+ 
         if (!ceilingLight)
         {
             Debug.LogWarning("ShieldEnvironment requires a ceilingLight reference.");
             return;
         }
-
+ 
         flicker = ceilingLight.GetComponent<LightFlicker>();
         normalIntensity = flicker ? flicker.BaseIntensity : ceilingLight.intensity;
         nightBase = nightLight ? nightLight.intensity : 0f;
-        originalSkybox = RenderSettings.skybox;
     }
-
+ 
     float GetBase() => flicker ? flicker.BaseIntensity : ceilingLight.intensity;
-
+ 
     void SetBase(float v)
     {
         if (!ceilingLight) return;
         if (flicker) flicker.BaseIntensity = v;
         else ceilingLight.intensity = v;
     }
-
+ 
     // Kembalikan suasana malam (dipanggil dari SetShield)
     void RestoreNight()
     {
         if (nightRoutine != null) { StopCoroutine(nightRoutine); nightRoutine = null; }
+        if (envRoutine != null) { StopCoroutine(envRoutine); envRoutine = null; }
+ 
         if (nightLight) nightLight.intensity = nightBase;
         if (morningSun) morningSun.gameObject.SetActive(false);
+ 
+        RenderSettings.ambientLight = originalAmbient;
+        RenderSettings.fogColor = originalFogColor;
+        RenderSettings.fogDensity = originalFogDensity;
+ 
         if (morningSkybox && RenderSettings.skybox != originalSkybox)
         {
             RenderSettings.skybox = originalSkybox;
             DynamicGI.UpdateEnvironment();
         }
     }
-
+ 
     // Dipanggil saat awal game (time = 0) dan setiap perisai berubah
     public void SetShield(int shield, float time = 2f)
     {
@@ -117,7 +139,7 @@ public class ShieldEnvironment : MonoBehaviour
         RestoreNight();
         shield = Mathf.Clamp(shield, 0, 3);
         SetHorrorAudio(shield);
-
+ 
         float full = door ? door.openAngle : 90f;
         float mul = 1f;
         Color col = colorNormal;
@@ -125,7 +147,7 @@ public class ShieldEnvironment : MonoBehaviour
         bool showSil = false;
         Transform silPoint = null;
         float screen = 0f;
-
+ 
         switch (shield)
         {
             case 3:
@@ -144,11 +166,11 @@ public class ShieldEnvironment : MonoBehaviour
                 showSil = true; silPoint = nearPoint; screen = loseScreenAlpha;
                 break;
         }
-
+ 
         if (door) door.MoveTo(doorAngle, time);
         if (flicker && shield < blackoutChance.Length)
             flicker.blackoutChance = blackoutChance[shield];
-
+ 
         Vector3? silPos = null;
         if (silhouette)
         {
@@ -164,11 +186,11 @@ public class ShieldEnvironment : MonoBehaviour
             if (showSil && silhouetteRoot && silPoint && shield > 0)
                 silPos = silPoint.position;
         }
-
+ 
         if (routine != null) StopCoroutine(routine);
         routine = StartCoroutine(Transition(time, mul, col, silPos, screen, -1f));
     }
-
+ 
     public void SetHorrorAudio(int shield)
     {
         bool tense = shield <= 1;
@@ -187,7 +209,7 @@ public class ShieldEnvironment : MonoBehaviour
             if (tense && !droneSource.isPlaying) droneSource.Play();
             else if (!tense && droneSource.isPlaying) droneSource.Stop();
         }
-
+ 
         if (heartbeat)
         {
             if (!heartbeatSource)
@@ -201,12 +223,12 @@ public class ShieldEnvironment : MonoBehaviour
             heartbeatSource.clip = heartbeat;
             heartbeatSource.volume = heartbeatVolume;
             heartbeatSource.ignoreListenerPause = true;
-
+ 
             if (heartbeatTense && !heartbeatSource.isPlaying) heartbeatSource.Play();
             else if (!heartbeatTense && heartbeatSource.isPlaying) heartbeatSource.Stop();
         }
     }
-
+ 
     public IEnumerator PlayLose()
     {
         SetShield(0, jumpscareApproachDuration);
@@ -223,27 +245,27 @@ public class ShieldEnvironment : MonoBehaviour
             }
             loseStingSource.PlayOneShot(loseSting, loseStingVolume);
         }
-
+ 
         yield return StartCoroutine(ApproachCamera());
         yield return new WaitForSeconds(2.5f);
     }
-
+ 
     IEnumerator ApproachCamera()
     {
         Camera scareCamera = Camera.main;
         if (!silhouetteRoot || !scareCamera) yield break;
-
+ 
         Vector3 start = silhouetteRoot.position;
         Vector3 direction = start - scareCamera.transform.position;
         direction.y = 0f;
         float startDistance = direction.magnitude;
         if (startDistance <= 0.01f) yield break;
-
+ 
         direction /= startDistance;
         float endDistance = Mathf.Min(jumpscareDistance, startDistance * 0.3f);
         Vector3 end = scareCamera.transform.position + direction * endDistance;
         end.y = start.y;
-
+ 
         float elapsed = 0f;
         while (elapsed < jumpscareApproachDuration)
         {
@@ -253,10 +275,10 @@ public class ShieldEnvironment : MonoBehaviour
             silhouetteRoot.position = Vector3.Lerp(start, end, easedProgress);
             yield return null;
         }
-
+ 
         silhouetteRoot.position = end;
     }
-
+ 
     public IEnumerator PlayWin()
     {
         Init();
@@ -264,7 +286,7 @@ public class ShieldEnvironment : MonoBehaviour
         if (silhouette) silhouette.SetActive(false);
         if (door) door.MoveTo(door.openAngle, 4f);
         if (flicker) flicker.blackoutChance = 0f;
-
+ 
         // matahari pagi: nyalakan objeknya, mulai dari gelap
         if (morningSun)
         {
@@ -273,26 +295,30 @@ public class ShieldEnvironment : MonoBehaviour
             morningSun.color = morningSunColor;
             morningSun.intensity = 0f;
         }
-
+ 
         // malam dipadamkan pelan-pelan
         if (nightLight)
         {
             if (nightRoutine != null) StopCoroutine(nightRoutine);
             nightRoutine = StartCoroutine(FadeLight(nightLight, 0f, morningDuration));
         }
-
+ 
+        // ambient dan kabut berubah pelan-pelan
+        if (envRoutine != null) StopCoroutine(envRoutine);
+        envRoutine = StartCoroutine(FadeEnvironment(morningDuration));
+ 
         // langit pagi (opsional)
         if (morningSkybox)
         {
             RenderSettings.skybox = morningSkybox;
             DynamicGI.UpdateEnvironment();
         }
-
+ 
         if (routine != null) StopCoroutine(routine);
         routine = StartCoroutine(Transition(morningDuration, morningMul, morningColor, null, 0f, morningSunIntensity));
         yield return new WaitForSeconds(morningDuration + 0.5f);
     }
-
+ 
     IEnumerator FadeLight(Light l, float to, float time)
     {
         float from = l.intensity;
@@ -303,20 +329,38 @@ public class ShieldEnvironment : MonoBehaviour
         }
         l.intensity = to;
     }
-
+ 
+    IEnumerator FadeEnvironment(float time)
+    {
+        Color a0 = RenderSettings.ambientLight;
+        Color f0 = RenderSettings.fogColor;
+        float d0 = RenderSettings.fogDensity;
+        for (float t = 0f; t < time; t += Time.deltaTime)
+        {
+            float k = Mathf.SmoothStep(0f, 1f, t / time);
+            RenderSettings.ambientLight = Color.Lerp(a0, morningAmbient, k);
+            RenderSettings.fogColor = Color.Lerp(f0, morningFogColor, k);
+            RenderSettings.fogDensity = Mathf.Lerp(d0, morningFogDensity, k);
+            yield return null;
+        }
+        RenderSettings.ambientLight = morningAmbient;
+        RenderSettings.fogColor = morningFogColor;
+        RenderSettings.fogDensity = morningFogDensity;
+    }
+ 
     IEnumerator Transition(float time, float mul, Color col, Vector3? silPos, float screen, float sun)
     {
         if (!ceilingLight)
         {
             yield break;
         }
-
+ 
         float i0 = GetBase(), i1 = normalIntensity * mul;
         Color c0 = ceilingLight.color;
         Vector3 p0 = silhouetteRoot ? silhouetteRoot.position : Vector3.zero;
         float a0 = fadeScreen ? fadeScreen.alpha : 0f;
         float s0 = morningSun ? morningSun.intensity : 0f;
-
+ 
         void Apply(float k)
         {
             SetBase(Mathf.Lerp(i0, i1, k));
@@ -326,7 +370,7 @@ public class ShieldEnvironment : MonoBehaviour
             if (fadeScreen) fadeScreen.alpha = Mathf.Lerp(a0, screen, k);
             if (morningSun && sun >= 0f) morningSun.intensity = Mathf.Lerp(s0, sun, k);
         }
-
+ 
         for (float t = 0f; t < time; t += Time.deltaTime)
         {
             Apply(Mathf.SmoothStep(0f, 1f, t / time));
@@ -334,7 +378,7 @@ public class ShieldEnvironment : MonoBehaviour
         }
         Apply(1f);
     }
-
+ 
     // ---------- Tes cepat dari Inspector (Play mode) ----------
     [ContextMenu("Test Shield 3")] void T3() => SetShield(3, 1f);
     [ContextMenu("Test Shield 2")] void T2() => SetShield(2, 1f);
