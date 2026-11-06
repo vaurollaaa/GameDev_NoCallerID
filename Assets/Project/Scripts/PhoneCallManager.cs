@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -19,8 +20,20 @@ public class CallData
     [TextArea(1, 3)] public string tipCloseWrong;     // opsional: khusus salah di Tutup
 }
 
+// Satu baris debrief: siapa yang menelepon, benar/salah, dan pelajarannya
+public struct CallRecord
+{
+    public string caller;
+    public bool correct;
+    public string lesson;
+}
+
 public class PhoneCallManager : MonoBehaviour
 {
+    const string OfficialNumber = "1500-280";
+    const float VerifyDialSeconds = 1.6f;
+    static readonly Color32 VerifyTextColor = new Color32(170, 210, 230, 255);
+
     public static PhoneCallManager Instance;
 
     [Header("Telepon")]
@@ -57,6 +70,8 @@ public class PhoneCallManager : MonoBehaviour
     bool continuePressed;
     bool ringing, answered;
     string lastTip = "";
+    readonly List<CallRecord> history = new List<CallRecord>();
+    DreadFeedback dread;
 
     static readonly Color32 CallPanelColor = new Color32(15, 19, 24, 248);
     static readonly Color32 CallButtonColor = new Color32(40, 48, 58, 255);
@@ -75,6 +90,7 @@ public class PhoneCallManager : MonoBehaviour
         if (btnClose) btnClose.onClick.AddListener(() => Choose(2));
         if (btnContinue) btnContinue.onClick.AddListener(() => continuePressed = true);
         ApplyCallUiStyle();
+        dread = gameObject.AddComponent<DreadFeedback>();
     }
 
     void ApplyCallUiStyle()
@@ -223,6 +239,7 @@ public class PhoneCallManager : MonoBehaviour
         foreach (var m in disableWhileSeated) if (m) m.enabled = false;
         shields = 3;
         score = 0;
+        history.Clear();
         if (env) env.SetShield(3, 0f);   // reset lingkungan ke kondisi normal
         if (HUDManager.Instance != null)
             HUDManager.Instance.ShowSeated();
@@ -268,7 +285,7 @@ public class PhoneCallManager : MonoBehaviour
         Cursor.visible = true;
 
         if (HUDManager.Instance != null)
-            HUDManager.Instance.ShowResult(win, score, win ? shields : 0, lastTip);
+            HUDManager.Instance.ShowResult(win, score, win ? shields : 0, lastTip, history);
     }
 
     IEnumerator RingUntilAnswered()
@@ -322,8 +339,16 @@ public class PhoneCallManager : MonoBehaviour
                      : choice == 1 ? call.verifyIsCorrect
                      : call.closeIsCorrect;
 
+        if (choice == 1)
+            yield return StartCoroutine(PlayVerification(call));
+
         Button chosen = choice == 0 ? btnGive : choice == 1 ? btnVerify : btnClose;
         chosen.image.color = correct ? new Color(0.2f, 0.75f, 0.3f) : new Color(0.85f, 0.2f, 0.2f);
+        if (dread)
+        {
+            if (correct) dread.Good();
+            else dread.Bad(cam, env ? env.heartbeat : null);
+        }
 
         if (correct)
             score += 10;
@@ -342,6 +367,12 @@ public class PhoneCallManager : MonoBehaviour
         if (choice == 1 && !string.IsNullOrEmpty(call.tipVerifyWrong)) wrongTip = call.tipVerifyWrong;
         if (choice == 2 && !string.IsNullOrEmpty(call.tipCloseWrong))  wrongTip = call.tipCloseWrong;
         lastTip = correct ? call.tipCorrect : wrongTip;
+        history.Add(new CallRecord
+        {
+            caller = callerText.text,
+            correct = correct,
+            lesson = Lesson(call.tipCorrect)
+        });
         if (tipText) tipText.text = lastTip;
         if (tipText) tipText.gameObject.SetActive(true);
         if (btnContinue) btnContinue.gameObject.SetActive(true);
@@ -355,6 +386,45 @@ public class PhoneCallManager : MonoBehaviour
         foreach (var m in disableDuringCall) if (m) m.enabled = true;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+    }
+
+    // Verifikasi = jalur lambat tapi benar: telepon balik nomor resmi atau cek data nasabah
+    IEnumerator PlayVerification(CallData call)
+    {
+        Color normalColor = dialogText.color;
+        dialogText.color = VerifyTextColor;
+        string dialing = call.verifyIsCorrect && IsLegitCaller(call)
+            ? "Mengecek data nasabah di sistem Arunika"
+            : "Menelepon balik nomor resmi Arunika " + OfficialNumber;
+
+        for (float t = 0f; t < VerifyDialSeconds; t += Time.deltaTime)
+        {
+            int dots = 1 + (int)(t * 3f) % 3;
+            dialogText.text = dialing + new string('.', dots);
+            yield return null;
+        }
+
+        dialogText.text = VerificationResult(call);
+        dialogText.color = normalColor;
+    }
+
+    static bool IsLegitCaller(CallData call) => call.giveIsCorrect || !call.closeIsCorrect;
+
+    static string VerificationResult(CallData call)
+    {
+        if (!call.verifyIsCorrect)
+            return "Nomornya disembunyikan. Tidak ada yang bisa dicek, dan penelepon makin mendesak.";
+        if (IsLegitCaller(call))
+            return "Data cocok: penelepon terdaftar sebagai nasabah Arunika. Panggilannya asli.";
+        return "Pusat Arunika: \"Kami tidak pernah meminta kata sandi, OTP, atau kode lewat telepon.\"";
+    }
+
+    // "Tepat. Petugas asli ..." -> "Petugas asli ..."
+    static string Lesson(string tip)
+    {
+        const string Prefix = "Tepat.";
+        if (string.IsNullOrEmpty(tip)) return "";
+        return tip.StartsWith(Prefix) ? tip.Substring(Prefix.Length).Trim() : tip;
     }
 
     void Choose(int c)
