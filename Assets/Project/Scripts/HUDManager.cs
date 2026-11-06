@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
 using System.Collections;
+using System.Collections.Generic;
 
 public class HUDManager : MonoBehaviour
 {
@@ -36,7 +37,12 @@ public class HUDManager : MonoBehaviour
     public string gameSceneName = "NoCallerID";
     public string menuSceneName = "MainMenu";
 
+    static readonly Vector2 ResultCardSize = new Vector2(1080f, 920f);
+    static readonly Color Accent = new Color(0.62f, 0.16f, 0.2f, 1f);
+
     Coroutine objectiveRoutine;
+    TMP_Text debriefHeader;
+    TMP_Text debriefList;
 
     void Start()
     {
@@ -86,20 +92,111 @@ public class HUDManager : MonoBehaviour
         RectTransform cardRect = (RectTransform)card.transform;
         cardRect.anchorMin = new Vector2(0.5f, 0.5f);
         cardRect.anchorMax = new Vector2(0.5f, 0.5f);
-        cardRect.sizeDelta = new Vector2(820f, 580f);
+        cardRect.sizeDelta = ResultCardSize;
         card.raycastTarget = false;
 
         Outline outline = card.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(0.42f, 0.46f, 0.52f, 0.9f);
         outline.effectDistance = new Vector2(2f, -2f);
 
-        Color accent = new Color(0.62f, 0.16f, 0.2f, 1f);
-        AddFrameBar(card.transform, "TopAccent", accent, new Vector2(150f, 4f), new Vector2(0f, 286f));
-        AddFrameBar(card.transform, "BottomAccent", accent, new Vector2(90f, 3f), new Vector2(0f, -286f));
-        AddCornerBars(card.transform, "TopLeft", accent, new Vector2(-402f, 282f), new Vector2(70f, 3f), new Vector2(3f, 70f));
-        AddCornerBars(card.transform, "TopRight", accent, new Vector2(402f, 282f), new Vector2(70f, 3f), new Vector2(3f, 70f), true);
-        AddCornerBars(card.transform, "BottomLeft", accent, new Vector2(-402f, -282f), new Vector2(70f, 3f), new Vector2(3f, 70f), false, true);
-        AddCornerBars(card.transform, "BottomRight", accent, new Vector2(402f, -282f), new Vector2(70f, 3f), new Vector2(3f, 70f), true, true);
+        float hx = ResultCardSize.x * 0.5f - 8f;
+        float hy = ResultCardSize.y * 0.5f - 8f;
+        float edge = ResultCardSize.y * 0.5f - 4f;
+        AddFrameBar(card.transform, "TopAccent", Accent, new Vector2(150f, 4f), new Vector2(0f, edge));
+        AddFrameBar(card.transform, "BottomAccent", Accent, new Vector2(90f, 3f), new Vector2(0f, -edge));
+        AddCornerBars(card.transform, "TopLeft", Accent, new Vector2(-hx, hy), new Vector2(70f, 3f), new Vector2(3f, 70f));
+        AddCornerBars(card.transform, "TopRight", Accent, new Vector2(hx, hy), new Vector2(70f, 3f), new Vector2(3f, 70f), true);
+        AddCornerBars(card.transform, "BottomLeft", Accent, new Vector2(-hx, -hy), new Vector2(70f, 3f), new Vector2(3f, 70f), false, true);
+        AddCornerBars(card.transform, "BottomRight", Accent, new Vector2(hx, -hy), new Vector2(70f, 3f), new Vector2(3f, 70f), true, true);
+
+        LayoutDebrief();
+    }
+
+    // Kartu hasil diperbesar supaya muat debrief semua telepon
+    void LayoutDebrief()
+    {
+        Transform box = resultTitle ? resultTitle.transform.parent : null;
+        if (!box) return;
+
+        ((RectTransform)box).sizeDelta = ResultCardSize - new Vector2(20f, 20f);
+        Place(resultTitle ? resultTitle.rectTransform : null, new Vector2(900f, 80f), new Vector2(0f, 385f));
+        Place(resultScore ? resultScore.rectTransform : null, new Vector2(900f, 44f), new Vector2(0f, 312f));
+        Place(resultShield ? resultShield.rectTransform : null, new Vector2(900f, 40f), new Vector2(0f, 268f));
+        if (resultScore) resultScore.fontSize = 34f;
+        if (resultShield) resultShield.fontSize = 28f;
+
+        foreach (Button button in box.GetComponentsInChildren<Button>(true))
+        {
+            RectTransform rect = (RectTransform)button.transform;
+            Place(rect, rect.sizeDelta, new Vector2(rect.anchoredPosition.x, -375f));
+        }
+
+        debriefHeader = CreateText("DebriefHeader", box, 24f, Accent * 1.5f);
+        debriefHeader.text = "CATATAN MALAM INI";
+        debriefHeader.alignment = TextAlignmentOptions.Center;
+        debriefHeader.characterSpacing = 6f;
+        Place(debriefHeader.rectTransform, new Vector2(900f, 36f), new Vector2(0f, 212f));
+
+        debriefList = CreateText("DebriefList", box, 30f, new Color(0.93f, 0.91f, 0.86f));
+        debriefList.alignment = TextAlignmentOptions.TopLeft;
+        debriefList.enableAutoSizing = true;
+        debriefList.fontSizeMin = 18f;
+        debriefList.fontSizeMax = 30f;
+        debriefList.paragraphSpacing = 6f;
+        Place(debriefList.rectTransform, new Vector2(940f, 450f), new Vector2(0f, -55f));
+
+        StyleResultButtons(box);
+    }
+
+    // Tombol hasil disamakan dengan gaya tombol telepon (gelap, teks terang)
+    void StyleResultButtons(Transform box)
+    {
+        foreach (Button button in box.GetComponentsInChildren<Button>(true))
+        {
+            if (button.image) button.image.color = new Color32(40, 48, 58, 255);
+            foreach (TMP_Text label in button.GetComponentsInChildren<TMP_Text>(true))
+            {
+                label.color = new Color32(232, 229, 219, 255);
+                if (interfaceFont) label.font = interfaceFont;
+            }
+        }
+    }
+
+    TMP_Text CreateText(string objectName, Transform parent, float size, Color color)
+    {
+        var textObject = new GameObject(objectName, typeof(RectTransform), typeof(TextMeshProUGUI));
+        textObject.layer = parent.gameObject.layer;
+        textObject.transform.SetParent(parent, false);
+        TMP_Text text = textObject.GetComponent<TMP_Text>();
+        if (interfaceFont) text.font = interfaceFont;
+        text.fontSize = size;
+        text.color = color;
+        text.raycastTarget = false;
+        text.richText = true;
+        return text;
+    }
+
+    static void Place(RectTransform rect, Vector2 size, Vector2 position)
+    {
+        if (!rect) return;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+    }
+
+    static string BuildDebrief(IReadOnlyList<CallRecord> history)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (CallRecord record in history)
+        {
+            string verdict = record.correct
+                ? "<color=#7fd19a>BENAR</color>"
+                : "<color=#e0646b>SALAH</color>";
+            sb.Append(verdict).Append("   <b>").Append(record.caller).Append("</b>\n");
+            sb.Append("<size=78%><color=#b8b0a2>").Append(record.lesson).Append("</color></size>\n");
+        }
+        return sb.ToString().TrimEnd();
     }
 
     Image CreateImage(string objectName, Transform parent, Color color)
@@ -175,7 +272,7 @@ public class HUDManager : MonoBehaviour
     }
 
     // ---------- Hasil ----------
-    public void ShowResult(bool win, int score, int shields, string tip)
+    public void ShowResult(bool win, int score, int shields, string tip, IReadOnlyList<CallRecord> history = null)
     {
         hudSeated.SetActive(false);
         panelResult.SetActive(true);
@@ -185,6 +282,14 @@ public class HUDManager : MonoBehaviour
         resultScore.text = "Skor: " + score;
         resultShield.text = "Perisai tersisa: " + shields;
         resultTip.text = tip;
+        bool hasDebrief = history != null && history.Count > 0 && debriefList;
+        resultTip.gameObject.SetActive(!hasDebrief);
+        if (debriefHeader) debriefHeader.gameObject.SetActive(hasDebrief);
+        if (debriefList)
+        {
+            debriefList.gameObject.SetActive(hasDebrief);
+            if (hasDebrief) debriefList.text = BuildDebrief(history);
+        }
         resultTitle.alignment = TextAlignmentOptions.Center;
         resultScore.alignment = TextAlignmentOptions.Center;
         resultShield.alignment = TextAlignmentOptions.Center;
