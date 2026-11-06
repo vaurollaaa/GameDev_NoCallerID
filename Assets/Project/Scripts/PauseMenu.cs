@@ -6,6 +6,8 @@ using UnityEngine.UI;
 using TMPro;
 
 // Menu jeda (Esc) yang dibangun lewat kode, jadi tidak perlu mengubah scene.
+// Jalan sebelum MaleChara, supaya kontrol pemain sudah mati sebelum ia membaca Esc yang sama.
+[DefaultExecutionOrder(-100)]
 public class PauseMenu : MonoBehaviour
 {
     const string VolumeKey = "nocallerid.volume";
