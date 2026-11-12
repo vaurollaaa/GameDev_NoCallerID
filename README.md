@@ -16,7 +16,8 @@ Kamu petugas jaga malam di Kios Arunika. Telepon terus berdering. Sebagian dari 
    - **Berikan**: turuti permintaannya. Cepat, tapi berbahaya kalau penelepon itu penipu.
    - **Verifikasi**: telepon balik nomor resmi Arunika atau cek data nasabah. Lebih lambat, tapi aman.
    - **Tutup**: akhiri panggilan. Tepat untuk penipu, salah untuk nasabah yang butuh bantuan.
-4. Kamu punya 3 perisai. Setiap pilihan salah mengambil satu perisai. Bertahan sampai pagi untuk menang.
+4. Selama penelepon bicara, klik kata yang mencurigakan (misalnya "kode OTP" atau "5 menit lagi"). Setiap tanda bahaya yang ketemu bernilai +3 poin, salah klik -1 poin.
+5. Kamu punya 3 perisai. Setiap pilihan salah mengambil satu perisai. Bertahan sampai pagi untuk menang.
 
 | Tombol | Aksi |
 |---|---|
@@ -69,7 +70,9 @@ Semua gameplay ada di `Assets/Project/Scripts/`.
 | `ShieldEnvironment` | Mengubah lampu, pintu, siluet, kabut, dan audio sesuai sisa perisai, termasuk adegan kalah dan pagi hari |
 | `DreadFeedback` | Umpan balik singkat tiap pilihan (vignette, guncangan kamera, detak) |
 | `HUDManager` | HUD, layar hasil, dan debrief |
-| `PauseMenu` | Menu jeda `Esc` dan pengaturan volume, dibangun lewat kode |
+| `PauseMenu` | Menu jeda `Esc`, pengaturan volume, dan ganti bahasa, dibangun lewat kode |
+| `RedFlagDialog` | Kata mencurigakan yang bisa diklik di dialog penelepon, ditandai `[...]` di teks panggilan |
+| `Loc`, `SceneTextLocalizer` | Bahasa Indonesia/Inggris. Semua teks ada di `Assets/Project/Resources/Lang/id.json` dan `en.json` |
 | `MaleChara`, `ChairInteract`, `DoorInteract` | Kontrol first-person dan interaksi |
 
 UI tambahan (debrief, jeda, umpan balik) dibangun lewat kode, jadi file scene tidak perlu diubah dan tim tidak terkena merge conflict di file `.unity`.

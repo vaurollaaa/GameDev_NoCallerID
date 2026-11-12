@@ -85,8 +85,8 @@ public class DoorInteract : MonoBehaviour
             promptText.gameObject.SetActive(currentDoor != null);
             if (currentDoor != null)
                 promptText.text = currentDoor.IsOpen
-                    ? "Tekan [E] untuk menutup pintu"
-                    : "Tekan [E] untuk membuka pintu";
+                    ? Loc.T("door.close")
+                    : Loc.T("door.open");
         }
 
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)

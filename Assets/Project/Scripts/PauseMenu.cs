@@ -26,6 +26,7 @@ public class PauseMenu : MonoBehaviour
     CursorLockMode savedLock;
     bool savedVisible;
     readonly List<MonoBehaviour> frozen = new List<MonoBehaviour>();
+    readonly List<(TMP_Text text, string key)> localized = new List<(TMP_Text, string)>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
@@ -79,6 +80,7 @@ public class PauseMenu : MonoBehaviour
 
     void OnDestroy()
     {
+        Loc.Changed -= RefreshTexts;
         if (paused || restorePending) Unfreeze();
     }
 
@@ -131,7 +133,13 @@ public class PauseMenu : MonoBehaviour
         RefreshVolumeLabel();
     }
 
-    void RefreshVolumeLabel() => volumeLabel.text = "Volume  " + Mathf.RoundToInt(AudioListener.volume * 100f) + "%";
+    void RefreshVolumeLabel() => volumeLabel.text = Loc.T("pause.volume", Mathf.RoundToInt(AudioListener.volume * 100f));
+
+    void RefreshTexts()
+    {
+        foreach (var (text, key) in localized) if (text) text.text = Loc.T(key);
+        RefreshVolumeLabel();
+    }
 
     void GoToMenu()
     {
@@ -161,30 +169,34 @@ public class PauseMenu : MonoBehaviour
         dim.raycastTarget = true;
 
         Image panel = CreateImage("Panel", canvasObject.transform, PanelColor);
-        Place((RectTransform)panel.transform, new Vector2(560f, 480f), Vector2.zero);
+        Place((RectTransform)panel.transform, new Vector2(560f, 570f), Vector2.zero);
         Outline outline = panel.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(0.42f, 0.46f, 0.52f, 0.9f);
         outline.effectDistance = new Vector2(2f, -2f);
         Image accent = CreateImage("Accent", panel.transform, AccentColor);
-        Place((RectTransform)accent.transform, new Vector2(150f, 4f), new Vector2(0f, 236f));
+        Place((RectTransform)accent.transform, new Vector2(150f, 4f), new Vector2(0f, 281f));
 
-        TMP_Text title = CreateText("Title", panel.transform, "JEDA", 60f, DisplayFont());
-        Place(title.rectTransform, new Vector2(500f, 80f), new Vector2(0f, 160f));
+        TMP_Text title = CreateText("Title", panel.transform, Loc.T("pause.title"), 60f, DisplayFont());
+        Place(title.rectTransform, new Vector2(500f, 80f), new Vector2(0f, 205f));
+        localized.Add((title, "pause.title"));
 
-        CreateButton(panel.transform, "Lanjutkan", new Vector2(360f, 70f), new Vector2(0f, 55f), () => SetPaused(false));
+        CreateButton(panel.transform, "pause.resume", new Vector2(360f, 70f), new Vector2(0f, 100f), () => SetPaused(false));
 
-        CreateButton(panel.transform, "-", new Vector2(70f, 60f), new Vector2(-180f, -40f), () => ChangeVolume(-VolumeStep));
+        CreateButton(panel.transform, "-", new Vector2(70f, 60f), new Vector2(-180f, 5f), () => ChangeVolume(-VolumeStep));
         volumeLabel = CreateText("Volume", panel.transform, "", 28f, InterfaceFont());
-        Place(volumeLabel.rectTransform, new Vector2(260f, 60f), new Vector2(0f, -40f));
-        CreateButton(panel.transform, "+", new Vector2(70f, 60f), new Vector2(180f, -40f), () => ChangeVolume(VolumeStep));
+        Place(volumeLabel.rectTransform, new Vector2(260f, 60f), new Vector2(0f, 5f));
+        CreateButton(panel.transform, "+", new Vector2(70f, 60f), new Vector2(180f, 5f), () => ChangeVolume(VolumeStep));
         RefreshVolumeLabel();
 
-        CreateButton(panel.transform, "Menu Utama", new Vector2(360f, 70f), new Vector2(0f, -150f), GoToMenu);
+        CreateButton(panel.transform, "lang.toggle", new Vector2(360f, 70f), new Vector2(0f, -90f), Loc.Toggle);
+        CreateButton(panel.transform, "pause.menu", new Vector2(360f, 70f), new Vector2(0f, -185f), GoToMenu);
+        Loc.Changed += RefreshTexts;
     }
 
     static TMP_FontAsset DisplayFont() => HUDManager.Instance ? HUDManager.Instance.displayFont : null;
     static TMP_FontAsset InterfaceFont() => HUDManager.Instance ? HUDManager.Instance.interfaceFont : null;
 
+    // label berupa kunci bahasa ("pause.menu") atau simbol apa adanya ("+")
     void CreateButton(Transform parent, string label, Vector2 size, Vector2 position, UnityEngine.Events.UnityAction onClick)
     {
         Image image = CreateImage("Btn_" + label, parent, ButtonColor);
@@ -194,8 +206,10 @@ public class PauseMenu : MonoBehaviour
         button.targetGraphic = image;
         button.onClick.AddListener(onClick);
 
-        TMP_Text text = CreateText("Label", image.transform, label, 28f, InterfaceFont());
+        bool isKey = Loc.Has(label);
+        TMP_Text text = CreateText("Label", image.transform, isKey ? Loc.T(label) : label, 28f, InterfaceFont());
         Stretch(text.rectTransform);
+        if (isKey) localized.Add((text, label));
     }
 
     static Image CreateImage(string name, Transform parent, Color color)
