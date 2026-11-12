@@ -43,10 +43,20 @@ public class HUDManager : MonoBehaviour
     Coroutine objectiveRoutine;
     TMP_Text debriefHeader;
     TMP_Text debriefList;
+    int lastScore;
 
     void Start()
     {
-        ShowObjective("Masuk ke kios.", 6f);
+        ShowObjective(Loc.T("hud.objective.enter"), 6f);
+        Loc.Changed += RefreshLanguage;
+    }
+
+    void OnDestroy() => Loc.Changed -= RefreshLanguage;
+
+    void RefreshLanguage()
+    {
+        SetScore(lastScore);
+        if (debriefHeader) debriefHeader.text = Loc.T("hud.debriefHeader");
     }
 
     void Awake()
@@ -132,7 +142,7 @@ public class HUDManager : MonoBehaviour
         }
 
         debriefHeader = CreateText("DebriefHeader", box, 24f, Accent * 1.5f);
-        debriefHeader.text = "CATATAN MALAM INI";
+        debriefHeader.text = Loc.T("hud.debriefHeader");
         debriefHeader.alignment = TextAlignmentOptions.Center;
         debriefHeader.characterSpacing = 6f;
         Place(debriefHeader.rectTransform, new Vector2(900f, 36f), new Vector2(0f, 212f));
@@ -191,9 +201,14 @@ public class HUDManager : MonoBehaviour
         foreach (CallRecord record in history)
         {
             string verdict = record.correct
-                ? "<color=#7fd19a>BENAR</color>"
-                : "<color=#e0646b>SALAH</color>";
-            sb.Append(verdict).Append("   <b>").Append(record.caller).Append("</b>\n");
+                ? "<color=#7fd19a>" + Loc.T("hud.correct") + "</color>"
+                : "<color=#e0646b>" + Loc.T("hud.wrong") + "</color>";
+            sb.Append(verdict).Append("   <b>").Append(record.caller).Append("</b>");
+            if (record.flagsTotal > 0)
+                sb.Append("   <size=70%><color=#e8c15a>")
+                  .Append(Loc.T("hud.flags", record.flagsFound, record.flagsTotal))
+                  .Append("</color></size>");
+            sb.Append("\n");
             sb.Append("<size=78%><color=#b8b0a2>").Append(record.lesson).Append("</color></size>\n");
         }
         return sb.ToString().TrimEnd();
@@ -248,7 +263,8 @@ public class HUDManager : MonoBehaviour
     // ---------- Isi HUD ----------
     public void SetScore(int score)
     {
-        if (scoreText) scoreText.text = "Skor: " + score;
+        lastScore = score;
+        if (scoreText) scoreText.text = Loc.T("hud.score", score);
     }
 
     public void SetShields(int count)
@@ -277,10 +293,10 @@ public class HUDManager : MonoBehaviour
         hudSeated.SetActive(false);
         panelResult.SetActive(true);
 
-        resultTitle.text = win ? "MENANG" : "KALAH";
+        resultTitle.text = Loc.T(win ? "hud.win" : "hud.lose");
         resultTitle.color = win ? new Color(0.86f, 0.77f, 0.57f) : new Color(0.82f, 0.28f, 0.31f);
-        resultScore.text = "Skor: " + score;
-        resultShield.text = "Perisai tersisa: " + shields;
+        resultScore.text = Loc.T("hud.score", score);
+        resultShield.text = Loc.T("hud.shieldsLeft", shields);
         resultTip.text = tip;
         bool hasDebrief = history != null && history.Count > 0 && debriefList;
         resultTip.gameObject.SetActive(!hasDebrief);
