@@ -19,6 +19,7 @@ public class MainMenu : MonoBehaviour
     public Color flickerColor = new Color(0.45f, 0.1f, 0.1f);
 
     float nextFlicker;
+    System.Action refreshLanguage;
     float flickerEnd;
 
     void Start()
@@ -34,6 +35,8 @@ public class MainMenu : MonoBehaviour
                 listener.enabled = false;
         }
         nextFlicker = Time.time + Random.Range(2f, 5f);
+        BuildLanguageButton();
+        Loc.Changed += OnLanguageChanged;
         if (!string.IsNullOrWhiteSpace(backdropSceneName))
             StartCoroutine(LoadBackdrop());
     }
@@ -197,7 +200,56 @@ public class MainMenu : MonoBehaviour
         label.color = new Color(0.92f, 0.76f, 0.7f);
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;
-        label.text = "PERISAI TERSISA   2 / 3";
+        label.text = Loc.T("menu.shieldBadge");
+        refreshLanguage += () => label.text = Loc.T("menu.shieldBadge");
+    }
+
+    void OnDestroy() => Loc.Changed -= OnLanguageChanged;
+
+    void OnLanguageChanged() => refreshLanguage?.Invoke();
+
+    // Font tombol menu (bukan font judul horor) supaya label kecil tetap terbaca
+    TMP_FontAsset MenuFont()
+    {
+        foreach (TMP_Text text in GetComponentsInChildren<TMP_Text>(true))
+            if (text != title && text.font) return text.font;
+        return null;
+    }
+
+    // Tombol bahasa di pojok kiri atas, dibangun lewat kode supaya scene tidak berubah
+    void BuildLanguageButton()
+    {
+        GameObject buttonObject = new GameObject("LanguageButton", typeof(RectTransform), typeof(Image), typeof(Button));
+        buttonObject.transform.SetParent(transform, false);
+        RectTransform rect = (RectTransform)buttonObject.transform;
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(72f, -54f);
+        rect.sizeDelta = new Vector2(330f, 58f);
+
+        Image background = buttonObject.GetComponent<Image>();
+        background.color = new Color(0.025f, 0.03f, 0.035f, 0.82f);
+
+        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        labelObject.transform.SetParent(buttonObject.transform, false);
+        RectTransform labelRect = (RectTransform)labelObject.transform;
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = Vector2.zero;
+        labelRect.offsetMax = Vector2.zero;
+
+        TMP_Text label = labelObject.GetComponent<TMP_Text>();
+        label.font = MenuFont() ?? label.font;
+        label.fontSize = 24f;
+        label.fontStyle = FontStyles.Bold;
+        label.color = new Color(0.92f, 0.91f, 0.88f);
+        label.alignment = TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+        label.text = Loc.T("lang.toggle");
+
+        buttonObject.GetComponent<Button>().onClick.AddListener(Loc.Toggle);
+        refreshLanguage += () => label.text = Loc.T("lang.toggle");
     }
 
     void Update()
