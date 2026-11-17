@@ -7,6 +7,7 @@ public class MaleChara : MonoBehaviour
     [Header("Referensi")]
     public Transform cameraTransform;
     public Renderer[] hideFromCamera;
+    public Animator anim;
 
     [Header("Gerak")]
     public float moveSpeed = 4f;
@@ -35,6 +36,10 @@ public class MaleChara : MonoBehaviour
     {
         cc = GetComponent<CharacterController>();
 
+        if (anim == null) anim = GetComponentInChildren<Animator>();
+        if (anim == null) anim = GetComponentInParent<Animator>();
+        if (anim == null) Debug.LogWarning("MaleChara: Animator tidak ditemukan, drag manual ke field Anim");
+
         if (cameraTransform == null && Camera.main != null)
             cameraTransform = Camera.main.transform;
 
@@ -44,6 +49,12 @@ public class MaleChara : MonoBehaviour
         {
             if (r != null)
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+        }
+
+        foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            r.updateWhenOffscreen = true;
         }
     }
 
@@ -56,15 +67,12 @@ public class MaleChara : MonoBehaviour
         if (kb.escapeKey.wasPressedThisFrame) LockCursor(false);
         if (mouse.leftButton.wasPressedThisFrame) LockCursor(true);
 
-        // ---- MOUSE LOOK LOGIC ----
         if (Cursor.lockState == CursorLockMode.Locked)
         {
-            // Ambil delta mouse dan kalikan dengan sensitivitas & Time.deltaTime agar frame-rate independent
             Vector2 mouseDelta = mouse.delta.ReadValue() * (mouseSensitivity * 0.1f);
 
             if (!isSitting)
             {
-                // SAAT BERDIRI: Putar badan karakter (Y-axis) & Kamera (X-axis)
                 transform.Rotate(0f, mouseDelta.x, 0f);
 
                 pitch -= mouseDelta.y;
@@ -77,7 +85,6 @@ public class MaleChara : MonoBehaviour
             }
             else
             {
-                // SAAT DUDUK: Kamera bebas menengok dalam batas maxYawSitting
                 pitch -= mouseDelta.y;
                 pitch = Mathf.Clamp(pitch, -30f, 40f);
 
@@ -91,10 +98,12 @@ public class MaleChara : MonoBehaviour
             }
         }
 
-        // Hentikan pergerakan WASD & Gravitasi jika sedang duduk
-        if (isSitting || (cc != null && !cc.enabled)) return;
+        if (isSitting || (cc != null && !cc.enabled))
+        {
+            if (anim != null) anim.SetFloat("Speed", 0f);
+            return;
+        }
 
-        // ---- GERAK WASD ----
         float x = (kb.dKey.isPressed ? 1 : 0) - (kb.aKey.isPressed ? 1 : 0);
         float z = (kb.wKey.isPressed ? 1 : 0) - (kb.sKey.isPressed ? 1 : 0);
 
@@ -112,11 +121,11 @@ public class MaleChara : MonoBehaviour
         Vector3 velocity = move * speed;
         velocity.y = velY;
         cc.Move(velocity * Time.deltaTime);
+
+        if (anim != null)
+            anim.SetFloat("Speed", move.magnitude * speed, 0.1f, Time.deltaTime);
     }
 
-    /// <summary>
-    /// Set posisi rotasi kamera awal saat duduk & sinkronkan variabel mouse look
-    /// </summary>
     public void SetSittingCameraView(Vector3 initialRotation)
     {
         pitch = NormalizeAngle(initialRotation.x);
@@ -128,9 +137,6 @@ public class MaleChara : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Reset posisi berdiri normal
-    /// </summary>
     public void ResetToStandingView()
     {
         pitch = 0f;
