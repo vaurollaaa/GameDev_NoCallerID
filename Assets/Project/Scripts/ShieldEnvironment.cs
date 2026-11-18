@@ -16,6 +16,21 @@ public class ShieldEnvironment : MonoBehaviour
     [Tooltip("Peluang mati total per perisai [0,1,2,3]. Hanya jalan kalau lampu punya LightFlicker")]
     public float[] blackoutChance = { 0.4f, 0.25f, 0.1f, 0f };
 
+    [Header("Suasana mencekam: ambient dan kabut")]
+    public bool useDreadAtmosphere = true;
+    [Tooltip("Perisai 2: sedikit kemerahan")]
+    public Color ambientShield2 = new Color(0.16f, 0.10f, 0.14f);
+    public Color fogColorShield2 = new Color(0.08f, 0.03f, 0.04f);
+    public float fogDensityShield2 = 0.035f;
+    [Tooltip("Perisai 1: merah gelap")]
+    public Color ambientShield1 = new Color(0.30f, 0.06f, 0.05f);
+    public Color fogColorShield1 = new Color(0.20f, 0.02f, 0.02f);
+    public float fogDensityShield1 = 0.045f;
+    [Tooltip("Kalah / jumpscare: merah pekat")]
+    public Color ambientLose = new Color(0.45f, 0.03f, 0.03f);
+    public Color fogColorLose = new Color(0.30f, 0.0f, 0.0f);
+    public float fogDensityLose = 0.06f;
+
     [Header("Pintu")]
     public DoorController door;
     public float ajarDegrees = 12f;     // Perisai 1: terbuka sedikit
@@ -42,6 +57,16 @@ public class ShieldEnvironment : MonoBehaviour
     public Transform farPoint;          // posisi samar (Perisai 2)
     public Transform nearPoint;         // posisi lebih dekat (Perisai 1 dan kalah)
 
+    [Header("Lampu siluet (anomali)")]
+    [Tooltip("Lampu di dalam Silhouette. Kosongkan = dicari otomatis di anak object Silhouette")]
+    public Light silhouetteLight;
+    [Tooltip("Warna lampu siluet saat jauh (Perisai 2 dan 1). Kosongkan alpha tidak perlu; pakai warna apa saja")]
+    public Color silhouetteColorNormal = Color.white;
+    [Tooltip("Warna lampu siluet saat kalah / jumpscare")]
+    public Color silhouetteColorLose = new Color(1f, 0.1f, 0.1f);
+    [Tooltip("Pengali intensitas lampu siluet saat kalah (1 = sama seperti di Inspector)")]
+    public float silhouetteLoseIntensityMul = 0.5f;
+
     [Header("Layar meredup saat kalah (opsional)")]
     public CanvasGroup fadeScreen;      // Image hitam full-screen + CanvasGroup
     public float loseScreenAlpha = 0.85f;
@@ -66,6 +91,7 @@ public class ShieldEnvironment : MonoBehaviour
 
     LightFlicker flicker;
     float normalIntensity;
+    float silhouetteNormalIntensity = 1f;
     float nightBase;
     Material originalSkybox;
     Color originalAmbient;
@@ -98,6 +124,12 @@ public class ShieldEnvironment : MonoBehaviour
         originalFogColor = RenderSettings.fogColor;
         originalFogDensity = RenderSettings.fogDensity;
 
+        // lampu siluet: cari otomatis kalau belum diisi, simpan intensitas aslinya
+        if (!silhouetteLight && silhouette)
+            silhouetteLight = silhouette.GetComponentInChildren<Light>(true);
+        if (silhouetteLight)
+            silhouetteNormalIntensity = silhouetteLight.intensity;
+
         if (!ceilingLight)
         {
             Debug.LogWarning("ShieldEnvironment requires a ceilingLight reference.");
@@ -118,7 +150,8 @@ public class ShieldEnvironment : MonoBehaviour
         else ceilingLight.intensity = v;
     }
 
-    // Kembalikan suasana malam (dipanggil dari SetShield)
+    // Kembalikan lampu malam dan langit. Ambient dan kabut TIDAK di-snap di sini,
+    // karena SetShield menggesernya halus ke target yang baru.
     void RestoreNight()
     {
         if (nightRoutine != null) { StopCoroutine(nightRoutine); nightRoutine = null; }
@@ -126,10 +159,6 @@ public class ShieldEnvironment : MonoBehaviour
 
         if (nightLight) nightLight.intensity = nightBase;
         if (morningSun) morningSun.gameObject.SetActive(false);
-
-        RenderSettings.ambientLight = originalAmbient;
-        RenderSettings.fogColor = originalFogColor;
-        RenderSettings.fogDensity = originalFogDensity;
 
         if (morningSkybox && RenderSettings.skybox != originalSkybox)
         {
@@ -154,6 +183,11 @@ public class ShieldEnvironment : MonoBehaviour
         Transform silPoint = null;
         float screen = 0f;
 
+        // target ambient dan kabut (default: suasana malam asli)
+        Color ambientTarget = originalAmbient;
+        Color fogTarget = originalFogColor;
+        float fogDensityTarget = originalFogDensity;
+
         switch (shield)
         {
             case 3:
@@ -161,17 +195,42 @@ public class ShieldEnvironment : MonoBehaviour
             case 2:
                 mul = mulShield2; col = colorShield2;
                 showSil = true; silPoint = farPoint;
+                if (useDreadAtmosphere)
+                {
+                    ambientTarget = ambientShield2;
+                    fogTarget = fogColorShield2;
+                    fogDensityTarget = fogDensityShield2;
+                }
                 break;
             case 1:
                 mul = mulShield1; col = colorShield1;
                 doorAngle = Mathf.Sign(full) * ajarDegrees;
                 showSil = true; silPoint = nearPoint;
+                if (useDreadAtmosphere)
+                {
+                    ambientTarget = ambientShield1;
+                    fogTarget = fogColorShield1;
+                    fogDensityTarget = fogDensityShield1;
+                }
                 break;
             case 0:
                 mul = mulLose; col = colorLose; doorAngle = full;
                 showSil = true; silPoint = nearPoint; screen = loseScreenAlpha;
+                if (useDreadAtmosphere)
+                {
+                    ambientTarget = ambientLose;
+                    fogTarget = fogColorLose;
+                    fogDensityTarget = fogDensityLose;
+                }
                 break;
         }
+
+        // warna dan intensitas lampu siluet: putih saat jauh, merah saat kalah
+        bool lose = shield == 0;
+        Color silCol = lose ? silhouetteColorLose : silhouetteColorNormal;
+        float silInt = silhouetteNormalIntensity * (lose ? silhouetteLoseIntensityMul : 1f);
+
+        envRoutine = StartCoroutine(FadeEnvironmentTo(ambientTarget, fogTarget, fogDensityTarget, time));
 
         if (door) door.MoveTo(doorAngle, time);
         if (flicker && shield < blackoutChance.Length)
@@ -194,7 +253,7 @@ public class ShieldEnvironment : MonoBehaviour
         }
 
         if (routine != null) StopCoroutine(routine);
-        routine = StartCoroutine(Transition(time, mul, col, silPos, screen, -1f));
+        routine = StartCoroutine(Transition(time, mul, col, silPos, screen, -1f, silCol, silInt));
     }
 
     public void SetHorrorAudio(int shield)
@@ -361,9 +420,9 @@ public class ShieldEnvironment : MonoBehaviour
             nightRoutine = StartCoroutine(FadeLight(nightLight, 0f, morningDuration));
         }
 
-        // ambient dan kabut berubah pelan-pelan
+        // ambient dan kabut berubah pelan-pelan ke suasana pagi
         if (envRoutine != null) StopCoroutine(envRoutine);
-        envRoutine = StartCoroutine(FadeEnvironment(morningDuration));
+        envRoutine = StartCoroutine(FadeEnvironmentTo(morningAmbient, morningFogColor, morningFogDensity, morningDuration));
 
         // langit pagi (opsional)
         if (morningSkybox)
@@ -373,7 +432,8 @@ public class ShieldEnvironment : MonoBehaviour
         }
 
         if (routine != null) StopCoroutine(routine);
-        routine = StartCoroutine(Transition(morningDuration, morningMul, morningColor, null, 0f, morningSunIntensity));
+        routine = StartCoroutine(Transition(morningDuration, morningMul, morningColor, null, 0f, morningSunIntensity,
+            silhouetteColorNormal, silhouetteNormalIntensity));
         yield return new WaitForSeconds(morningDuration + 0.5f);
     }
 
@@ -388,25 +448,32 @@ public class ShieldEnvironment : MonoBehaviour
         l.intensity = to;
     }
 
-    IEnumerator FadeEnvironment(float time)
+    // Geser ambient dan kabut dari nilai sekarang ke target (time <= 0 berarti langsung)
+    IEnumerator FadeEnvironmentTo(Color ambient, Color fogColor, float fogDensity, float time)
     {
         Color a0 = RenderSettings.ambientLight;
         Color f0 = RenderSettings.fogColor;
         float d0 = RenderSettings.fogDensity;
-        for (float t = 0f; t < time; t += Time.deltaTime)
+
+        if (time > 0f)
         {
-            float k = Mathf.SmoothStep(0f, 1f, t / time);
-            RenderSettings.ambientLight = Color.Lerp(a0, morningAmbient, k);
-            RenderSettings.fogColor = Color.Lerp(f0, morningFogColor, k);
-            RenderSettings.fogDensity = Mathf.Lerp(d0, morningFogDensity, k);
-            yield return null;
+            for (float t = 0f; t < time; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / time);
+                RenderSettings.ambientLight = Color.Lerp(a0, ambient, k);
+                RenderSettings.fogColor = Color.Lerp(f0, fogColor, k);
+                RenderSettings.fogDensity = Mathf.Lerp(d0, fogDensity, k);
+                yield return null;
+            }
         }
-        RenderSettings.ambientLight = morningAmbient;
-        RenderSettings.fogColor = morningFogColor;
-        RenderSettings.fogDensity = morningFogDensity;
+
+        RenderSettings.ambientLight = ambient;
+        RenderSettings.fogColor = fogColor;
+        RenderSettings.fogDensity = fogDensity;
     }
 
-    IEnumerator Transition(float time, float mul, Color col, Vector3? silPos, float screen, float sun)
+    IEnumerator Transition(float time, float mul, Color col, Vector3? silPos, float screen, float sun,
+                           Color silCol, float silIntensity)
     {
         if (!ceilingLight)
         {
@@ -418,6 +485,8 @@ public class ShieldEnvironment : MonoBehaviour
         Vector3 p0 = silhouetteRoot ? silhouetteRoot.position : Vector3.zero;
         float a0 = fadeScreen ? fadeScreen.alpha : 0f;
         float s0 = morningSun ? morningSun.intensity : 0f;
+        Color sc0 = silhouetteLight ? silhouetteLight.color : silCol;
+        float si0 = silhouetteLight ? silhouetteLight.intensity : silIntensity;
 
         void Apply(float k)
         {
@@ -427,6 +496,11 @@ public class ShieldEnvironment : MonoBehaviour
                 silhouetteRoot.position = Vector3.Lerp(p0, silPos.Value, k);
             if (fadeScreen) fadeScreen.alpha = Mathf.Lerp(a0, screen, k);
             if (morningSun && sun >= 0f) morningSun.intensity = Mathf.Lerp(s0, sun, k);
+            if (silhouetteLight)
+            {
+                silhouetteLight.color = Color.Lerp(sc0, silCol, k);
+                silhouetteLight.intensity = Mathf.Lerp(si0, silIntensity, k);
+            }
         }
 
         for (float t = 0f; t < time; t += Time.deltaTime)
