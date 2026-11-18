@@ -34,6 +34,7 @@ public class ShieldEnvironment : MonoBehaviour
     [Header("Pintu")]
     public DoorController door;
     public float ajarDegrees = 12f;     // Perisai 1: terbuka sedikit
+    public float doorLoseDuration = 0.2f;   // lama pintu terbuka saat game over
 
     [Header("Audio horor")]
     public AudioClip lowHorrorDrone;
@@ -262,7 +263,7 @@ public class ShieldEnvironment : MonoBehaviour
 
         envRoutine = StartCoroutine(FadeEnvironmentTo(ambientTarget, fogTarget, fogDensityTarget, time));
 
-        if (door) door.MoveTo(doorAngle, time);
+        if (door) door.MoveTo(doorAngle, shield == 0 ? doorLoseDuration : time);
         if (flicker && shield < blackoutChance.Length)
             flicker.blackoutChance = blackoutChance[shield];
 
