@@ -4475,6 +4475,8 @@ MonoBehaviour:
   resultTip: {fileID: 1620161816}
   displayFont: {fileID: 11400000, guid: e076dddbe0016e54eb607a939d131260, type: 2}
   interfaceFont: {fileID: 11400000, guid: d4f993ae9965a5b48b6f665aec960a94, type: 2}
+  showScoreStat: 0
+  showCallTrail: 0
   gameSceneName: NoCallerID
   menuSceneName: MainMenu
 --- !u!1 &535784219 stripped
@@ -16597,6 +16599,7 @@ MonoBehaviour:
   fogDensityLose: 0.065
   door: {fileID: 1549421198}
   ajarDegrees: 30
+  doorLoseDuration: 0.12
   lowHorrorDrone: {fileID: 8300000, guid: 902a81770d97f9547a6c13888467a77a, type: 3}
   heartbeat: {fileID: 8300000, guid: c8a64e3b0d9745c1b24183e5fa7db926, type: 3}
   loseSting: {fileID: 8300000, guid: d9b75f4c1ea856d2c35294f60b8ec037, type: 3}
