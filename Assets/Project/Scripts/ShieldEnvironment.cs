@@ -80,9 +80,24 @@ public class ShieldEnvironment : MonoBehaviour
     public Light morningSun;
     public float morningSunIntensity = 1.2f;
     public Color morningSunColor = new Color(1f, 0.78f, 0.55f);
+    [Tooltip("Dipakai hanya kalau Morning Sun kosong: script membuat matahari pagi otomatis dengan arah ini (X = tinggi matahari, Y = arah sinar)")]
+    public Vector3 autoSunRotation = new Vector3(25f, -40f, 0f);
     [Tooltip("Opsional: material skybox pagi. Kosongkan kalau belum ada")]
     public Material morningSkybox;
     public float morningDuration = 5f;
+    [Tooltip("Lama pintu membuka saat menang (detik). Samakan dengan panjang suara derit pintu supaya gerakan dan suara pas")]
+    public float winDoorOpenTime = 1.2f;
+
+    [Header("Audio menang (pagi)")]
+    [Tooltip("Loop suasana pagi (burung, kota bangun). Naik pelan saat menang")]
+    public AudioClip winAmbience;
+    [Tooltip("Sekali putar saat anomali hilang dan pintu terbuka (nada lega)")]
+    public AudioClip winSting;
+    [Range(0f, 1f)] public float winAmbienceVolume = 0.3f;
+    [Range(0f, 1f)] public float winStingVolume = 0.8f;
+    public float winAmbienceFadeIn = 4f;
+    [Tooltip("Suara horor (drone, detak jantung, anomali) menurun pelan selama ini, bukan mati mendadak")]
+    public float horrorFadeOutTime = 1.5f;
 
     [Header("Menang: ambient dan kabut")]
     public Color morningAmbient = new Color(0.72f, 0.58f, 0.48f);
@@ -105,6 +120,8 @@ public class ShieldEnvironment : MonoBehaviour
     AudioSource heartbeatSource;
     AudioSource loseStingSource;
     AudioSource anomalySource;
+    AudioSource winAmbienceSource;
+    AudioSource winStingSource;
 
     void Start()
     {
@@ -129,6 +146,19 @@ public class ShieldEnvironment : MonoBehaviour
             silhouetteLight = silhouette.GetComponentInChildren<Light>(true);
         if (silhouetteLight)
             silhouetteNormalIntensity = silhouetteLight.intensity;
+
+        // matahari pagi: kalau slot kosong, buat Directional Light otomatis
+        if (!morningSun)
+        {
+            GameObject sunObj = new GameObject("Siang (auto)");
+            sunObj.transform.rotation = Quaternion.Euler(autoSunRotation);
+            morningSun = sunObj.AddComponent<Light>();
+            morningSun.type = LightType.Directional;
+            morningSun.color = morningSunColor;
+            morningSun.intensity = 0f;
+            morningSun.shadows = LightShadows.Soft;
+            sunObj.SetActive(false);
+        }
 
         if (!ceilingLight)
         {
@@ -258,6 +288,7 @@ public class ShieldEnvironment : MonoBehaviour
 
     public void SetHorrorAudio(int shield)
     {
+        StopWinAudio();   // game baru dimulai: matikan suara pagi dari menang sebelumnya
         bool tense = shield <= 1;
         bool heartbeatTense = shield <= 1;
         if (lowHorrorDrone)
@@ -399,9 +430,10 @@ public class ShieldEnvironment : MonoBehaviour
     public IEnumerator PlayWin()
     {
         Init();
-        SetHorrorAudio(3);
+        StartCoroutine(FadeOutHorrorAudio(horrorFadeOutTime));   // suara horor menurun pelan
+        PlayWinAudio();                                          // sting lega + ambience pagi
         if (silhouette) silhouette.SetActive(false);
-        if (door) door.MoveTo(door.openAngle, 4f);
+        if (door) door.MoveTo(door.openAngle, winDoorOpenTime);
         if (flicker) flicker.blackoutChance = 0f;
 
         // matahari pagi: nyalakan objeknya, mulai dari gelap
@@ -435,6 +467,78 @@ public class ShieldEnvironment : MonoBehaviour
         routine = StartCoroutine(Transition(morningDuration, morningMul, morningColor, null, 0f, morningSunIntensity,
             silhouetteColorNormal, silhouetteNormalIntensity));
         yield return new WaitForSeconds(morningDuration + 0.5f);
+    }
+
+    // ---------- Audio menang ----------
+    void PlayWinAudio()
+    {
+        if (winSting)
+        {
+            if (!winStingSource)
+            {
+                winStingSource = gameObject.AddComponent<AudioSource>();
+                winStingSource.playOnAwake = false;
+                winStingSource.spatialBlend = 0f;
+                winStingSource.ignoreListenerPause = true;
+            }
+            winStingSource.PlayOneShot(winSting, winStingVolume);
+        }
+
+        if (winAmbience)
+        {
+            if (!winAmbienceSource)
+            {
+                winAmbienceSource = gameObject.AddComponent<AudioSource>();
+                winAmbienceSource.playOnAwake = false;
+                winAmbienceSource.spatialBlend = 0f;
+                winAmbienceSource.loop = true;
+                winAmbienceSource.ignoreListenerPause = true;
+            }
+            winAmbienceSource.clip = winAmbience;
+            winAmbienceSource.volume = 0f;
+            winAmbienceSource.Play();
+            StartCoroutine(FadeSource(winAmbienceSource, winAmbienceVolume, winAmbienceFadeIn));
+        }
+    }
+
+    void StopWinAudio()
+    {
+        if (winAmbienceSource && winAmbienceSource.isPlaying) winAmbienceSource.Stop();
+    }
+
+    IEnumerator FadeSource(AudioSource s, float target, float time)
+    {
+        float from = s.volume;
+        for (float t = 0f; t < time; t += Time.deltaTime)
+        {
+            if (!s || !s.isPlaying) yield break;
+            s.volume = Mathf.Lerp(from, target, t / time);
+            yield return null;
+        }
+        if (s) s.volume = target;
+    }
+
+    // Suara horor menurun pelan lalu berhenti, supaya tidak mati mendadak saat menang
+    IEnumerator FadeOutHorrorAudio(float time)
+    {
+        if (anomalyFade != null) { StopCoroutine(anomalyFade); anomalyFade = null; }
+
+        float d0 = droneSource ? droneSource.volume : 0f;
+        float h0 = heartbeatSource ? heartbeatSource.volume : 0f;
+        float a0 = anomalySource ? anomalySource.volume : 0f;
+
+        for (float t = 0f; t < time; t += Time.deltaTime)
+        {
+            float k = t / time;
+            if (droneSource && droneSource.isPlaying) droneSource.volume = Mathf.Lerp(d0, 0f, k);
+            if (heartbeatSource && heartbeatSource.isPlaying) heartbeatSource.volume = Mathf.Lerp(h0, 0f, k);
+            if (anomalySource && anomalySource.isPlaying) anomalySource.volume = Mathf.Lerp(a0, 0f, k);
+            yield return null;
+        }
+
+        if (droneSource) { droneSource.Stop(); droneSource.volume = droneVolume; }
+        if (heartbeatSource) { heartbeatSource.Stop(); heartbeatSource.volume = heartbeatVolume; }
+        if (anomalySource) anomalySource.Stop();
     }
 
     IEnumerator FadeLight(Light l, float to, float time)
