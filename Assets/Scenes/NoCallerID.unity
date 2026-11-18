@@ -16648,7 +16648,7 @@ MonoBehaviour:
   morningSunColor: {r: 1, g: 0.78, b: 0.55, a: 1}
   autoSunRotation: {x: 25, y: -40, z: 0}
   morningSkybox: {fileID: 2100000, guid: 8732fb2d224faaf418d79c3a80963d78, type: 2}
-  morningDuration: 5
+  morningDuration: 2
   winDoorOpenTime: 1.2
   winAmbience: {fileID: 8300000, guid: c778a33595c9f544a9b187378ff81fa4, type: 3}
   winSting: {fileID: 8300000, guid: 1f2ca11c4f3b4dd4dadf2c22392c1778, type: 3}
