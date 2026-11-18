@@ -44,6 +44,7 @@ public class HUDManager : MonoBehaviour
     TMP_Text debriefHeader;
     TMP_Text debriefList;
     int lastScore;
+    int lastShields = 3;
 
     void Start()
     {
@@ -270,7 +271,41 @@ public class HUDManager : MonoBehaviour
     public void SetShields(int count)
     {
         for (int i = 0; i < shieldIcons.Length; i++)
-            shieldIcons[i].color = i < count ? shieldOn : shieldOff;
+        {
+            Image icon = shieldIcons[i];
+            bool on = i < count;
+            bool justBroke = !on && i < lastShields;
+
+            if (justBroke)
+            {
+                StartCoroutine(BreakShield(icon));
+            }
+            else if (on)
+            {
+                icon.enabled = true;
+                icon.color = shieldOn;
+                icon.rectTransform.localScale = Vector3.one;
+            }
+            else
+            {
+                icon.enabled = false;
+            }
+        }
+        lastShields = count;
+    }
+
+    IEnumerator BreakShield(Image icon)
+    {
+        const float duration = 0.5f;
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            float k = t / duration;
+            icon.color = new Color(1f, 0.2f, 0.2f, 1f - k);
+            icon.rectTransform.localScale = Vector3.one * (1f + k * 0.4f);
+            yield return null;
+        }
+        icon.rectTransform.localScale = Vector3.one;
+        icon.enabled = false;
     }
 
     public void ShowObjective(string text, float duration = 5f)

@@ -6565,7 +6565,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.3019608, g: 0.8509804, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -8610,7 +8610,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.3019608, g: 0.8509804, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -13946,7 +13946,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.3019608, g: 0.8509804, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -16513,37 +16513,6 @@ MonoBehaviour:
     tipGiveWrong: 
     tipVerifyWrong: 
     tipCloseWrong: 
-  - callerName: 0000-999-888
-    dialog: Ini tim keamanan pusat Arunika. Sebutkan kode OTP yang baru masuk ke
-      HP-mu.
-    giveIsCorrect: 0
-    verifyIsCorrect: 1
-    closeIsCorrect: 1
-    tipCorrect: Tepat. Petugas asli tidak pernah meminta OTP.
-    tipWrong: OTP-mu bisa dipakai penipu untuk masuk ke akunmu.
-    tipGiveWrong: 
-    tipVerifyWrong: 
-    tipCloseWrong: 
-  - callerName: Pelanggan Arunika
-    dialog: Keluhan saya nomor ARN-2041 sudah sampai mana ya?
-    giveIsCorrect: 1
-    verifyIsCorrect: 1
-    closeIsCorrect: 0
-    tipCorrect: Tepat. Nomor tiket bukan kode rahasia.
-    tipWrong: Itu pelanggan sungguhan. Menutup teleponnya tidak membantu.
-    tipGiveWrong: 
-    tipVerifyWrong: 
-    tipCloseWrong: 
-  - callerName: 0000-777-666
-    dialog: Akunmu akan diblokir 5 menit lagi! Segera sebutkan kode verifikasi.
-    giveIsCorrect: 0
-    verifyIsCorrect: 1
-    closeIsCorrect: 1
-    tipCorrect: Tepat. Penipu menekan dengan waktu supaya kamu tidak sempat berpikir.
-    tipWrong: Kamu panik dan menyerah. Kode verifikasi tidak boleh diberikan.
-    tipGiveWrong: 
-    tipVerifyWrong: 
-    tipCloseWrong: 
   - callerName: Pelanggan Arunika
     dialog: Tadi ada yang minta OTP saya, saya takut. Boleh saya sebutkan kodenya
       ke kamu?
@@ -16555,6 +16524,16 @@ MonoBehaviour:
     tipGiveWrong: Petugas Arunika tidak boleh menerima OTP, bahkan dari pelanggan.
     tipVerifyWrong: 
     tipCloseWrong: Pelanggan yang ketakutan butuh bantuan. Jangan tutup teleponnya.
+  - callerName: 0000-777-666
+    dialog: Akunmu akan diblokir 5 menit lagi! Segera sebutkan kode verifikasi.
+    giveIsCorrect: 0
+    verifyIsCorrect: 1
+    closeIsCorrect: 1
+    tipCorrect: Tepat. Penipu menekan dengan waktu supaya kamu tidak sempat berpikir.
+    tipWrong: Kamu panik dan menyerah. Kode verifikasi tidak boleh diberikan.
+    tipGiveWrong: 
+    tipVerifyWrong: 
+    tipCloseWrong: 
   - callerName: Nomor disembunyikan
     dialog: Tidak ada waktu! Sebutkan kode sekarang, atau akunmu hilang.
     giveIsCorrect: 0
@@ -16574,8 +16553,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1651671345}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.025736695, y: 0.97138816, z: -0.12467293, w: 0.2004978}
+  m_LocalPosition: {x: 6.321478, y: 2.6088004, z: 27.347836}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
