@@ -16383,6 +16383,10 @@ MonoBehaviour:
   droneVolume: 0.22
   heartbeatVolume: 1
   loseStingVolume: 1
+  anomalyLoop: {fileID: 8300000, guid: 9bfbf44f6612ffc4e9f8c8e8affc38c3, type: 3}
+  anomalyVolume: 0.3
+  anomalyVolumeShield1: 0.6
+  anomalyFadeTime: 3
   jumpscareApproachDuration: 0.45
   jumpscareDistance: 0.65
   silhouette: {fileID: 116644606}
