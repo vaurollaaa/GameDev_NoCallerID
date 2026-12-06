@@ -28,13 +28,40 @@ public class PhoneRinger : MonoBehaviour
         startPos = phone.localPosition;
         startRot = phone.localRotation;
 
-        if (ringAudio != null)
+        bool inMenu = FindFirstObjectByType<MainMenu>() != null;
+
+        if (inMenu)
+        {
+            SilenceAudio();
+        }
+        else if (ringAudio != null)
         {
             ringAudio.loop = true;
             ringAudio.PlayDelayed(startDelay);
         }
 
         StartCoroutine(RingLoop());
+    }
+
+    void SilenceAudio()
+    {
+        foreach (AudioSource source in GetComponentsInChildren<AudioSource>(true))
+            Kill(source);
+
+        if (phone != null)
+        {
+            foreach (AudioSource source in phone.GetComponentsInChildren<AudioSource>(true))
+                Kill(source);
+        }
+
+        if (ringAudio != null) Kill(ringAudio);
+    }
+
+    void Kill(AudioSource source)
+    {
+        source.playOnAwake = false;
+        source.mute = true;
+        source.Stop();
     }
 
     IEnumerator RingLoop()
