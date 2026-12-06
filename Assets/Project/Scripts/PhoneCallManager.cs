@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -19,8 +20,22 @@ public class CallData
     [TextArea(1, 3)] public string tipCloseWrong;     // opsional: khusus salah di Tutup
 }
 
+// Satu baris debrief: siapa yang menelepon, benar/salah, dan pelajarannya
+public struct CallRecord
+{
+    public string caller;
+    public bool correct;
+    public string lesson;
+    public int flagsFound;
+    public int flagsTotal;
+}
+
 public class PhoneCallManager : MonoBehaviour
 {
+    const string OfficialNumber = "1500-280";
+    const float VerifyDialSeconds = 1.6f;
+    static readonly Color32 VerifyTextColor = new Color32(170, 210, 230, 255);
+
     public static PhoneCallManager Instance;
 
     [Header("Telepon")]
@@ -57,6 +72,11 @@ public class PhoneCallManager : MonoBehaviour
     bool continuePressed;
     bool ringing, answered;
     string lastTip = "";
+    readonly List<CallRecord> history = new List<CallRecord>();
+    DreadFeedback dread;
+    RedFlagDialog redFlags;
+    int currentCall = -1;
+    bool choosing;
 
     static readonly Color32 CallPanelColor = new Color32(15, 19, 24, 248);
     static readonly Color32 CallButtonColor = new Color32(40, 48, 58, 255);
@@ -75,6 +95,72 @@ public class PhoneCallManager : MonoBehaviour
         if (btnClose) btnClose.onClick.AddListener(() => Choose(2));
         if (btnContinue) btnContinue.onClick.AddListener(() => continuePressed = true);
         ApplyCallUiStyle();
+        dread = gameObject.AddComponent<DreadFeedback>();
+        redFlags = gameObject.AddComponent<RedFlagDialog>();
+        redFlags.Init(dialogText, CreateFlagCounter(), AddPoints);
+        Loc.Changed += RefreshCallTexts;
+    }
+
+    void OnDestroy() => Loc.Changed -= RefreshCallTexts;
+
+    TMP_Text CreateFlagCounter()
+    {
+        var go = new GameObject("FlagCounter", typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(panelCall.transform, false);
+        TMP_Text counter = go.GetComponent<TMP_Text>();
+        if (callFont) counter.font = callFont;
+        counter.fontSize = 26f;
+        counter.alignment = TextAlignmentOptions.Center;
+        counter.raycastTarget = false;
+        SetCallElementLayout(counter.rectTransform, new Vector2(800f, 100f), new Vector2(0f, -160f));
+        return counter;
+    }
+
+    void AddPoints(int delta)
+    {
+        score = Mathf.Max(0, score + delta);
+        if (HUDManager.Instance != null) HUDManager.Instance.SetScore(score);
+        if (delta > 0 && dread) dread.Good();
+    }
+
+    // Teks panggilan dari file bahasa (call.<urutan>.<field>); kalau tidak ada, pakai isi Inspector
+    static string CallText(int index, string field, string inspectorValue)
+    {
+        string key = $"call.{index}.{field}";
+        return Loc.Has(key) ? Loc.T(key) : inspectorValue;
+    }
+
+    string CallerLabel(int index)
+    {
+        string name = CallText(index, "caller", calls[index].callerName);
+        return string.IsNullOrWhiteSpace(name) ? Loc.T("call.unknownCaller") : name.ToUpperInvariant();
+    }
+
+    string TipFor(int index, int pick, bool correct)
+    {
+        CallData call = calls[index];
+        if (correct) return CallText(index, "tipCorrect", call.tipCorrect);
+        string specific = pick == 0 ? CallText(index, "tipGiveWrong", call.tipGiveWrong)
+                        : pick == 1 ? CallText(index, "tipVerifyWrong", call.tipVerifyWrong)
+                        : CallText(index, "tipCloseWrong", call.tipCloseWrong);
+        return string.IsNullOrEmpty(specific) ? CallText(index, "tipWrong", call.tipWrong) : specific;
+    }
+
+    string TipWithFlags(string tip) => tip + "\n<size=80%>" + redFlags.Summary() + "</size>";
+
+    void RefreshCallTexts()
+    {
+        if (currentCall < 0 || !panelCall || !panelCall.activeSelf) return;
+        callerText.text = CallerLabel(currentCall);
+        if (choosing)
+        {
+            redFlags.SetSource(CallText(currentCall, "dialog", calls[currentCall].dialog));
+            return;
+        }
+        if (choice < 0 || !tipText.gameObject.activeSelf) return;
+        bool correct = history.Count > 0 && history[history.Count - 1].correct;
+        lastTip = TipFor(currentCall, choice, correct);
+        tipText.text = TipWithFlags(lastTip);
     }
 
     void ApplyCallUiStyle()
@@ -223,6 +309,7 @@ public class PhoneCallManager : MonoBehaviour
         foreach (var m in disableWhileSeated) if (m) m.enabled = false;
         shields = 3;
         score = 0;
+        history.Clear();
         if (env) env.SetShield(3, 0f);   // reset lingkungan ke kondisi normal
         if (HUDManager.Instance != null)
             HUDManager.Instance.ShowSeated();
@@ -240,7 +327,7 @@ public class PhoneCallManager : MonoBehaviour
             yield return StartCoroutine(RingUntilAnswered());
 
             int shieldsBefore = shields;
-            yield return StartCoroutine(RunCall(calls[i]));
+            yield return StartCoroutine(RunCall(i));
 
             // perisai berkurang -> lingkungan berubah setelah kamera kembali
             if (env && shields > 0 && shields != shieldsBefore)
@@ -268,7 +355,7 @@ public class PhoneCallManager : MonoBehaviour
         Cursor.visible = true;
 
         if (HUDManager.Instance != null)
-            HUDManager.Instance.ShowResult(win, score, win ? shields : 0, lastTip);
+            HUDManager.Instance.ShowResult(win, score, win ? shields : 0, lastTip, history);
     }
 
     IEnumerator RingUntilAnswered()
@@ -292,8 +379,10 @@ public class PhoneCallManager : MonoBehaviour
         promptText.gameObject.SetActive(false);
     }
 
-    IEnumerator RunCall(CallData call)
+    IEnumerator RunCall(int index)
     {
+        CallData call = calls[index];
+        currentCall = index;
         foreach (var m in disableDuringCall) if (m) m.enabled = false;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -306,24 +395,33 @@ public class PhoneCallManager : MonoBehaviour
 
         // tampilkan panel
         ResetButtons();
-        callerText.text = string.IsNullOrWhiteSpace(call.callerName)
-            ? "NOMOR TIDAK DIKENAL"
-            : call.callerName.ToUpperInvariant();
-        dialogText.text = call.dialog;
+        callerText.text = CallerLabel(index);
         tipText.gameObject.SetActive(false);
         btnContinue.gameObject.SetActive(false);
         panelCall.SetActive(true);
+        redFlags.Begin(CallText(index, "dialog", call.dialog));
 
         choice = -1;
         continuePressed = false;
+        choosing = true;
         yield return new WaitUntil(() => choice >= 0);
+        choosing = false;
+        redFlags.End(true);
 
         bool correct = choice == 0 ? call.giveIsCorrect
                      : choice == 1 ? call.verifyIsCorrect
                      : call.closeIsCorrect;
 
+        if (choice == 1)
+            yield return StartCoroutine(PlayVerification(call));
+
         Button chosen = choice == 0 ? btnGive : choice == 1 ? btnVerify : btnClose;
         chosen.image.color = correct ? new Color(0.2f, 0.75f, 0.3f) : new Color(0.85f, 0.2f, 0.2f);
+        if (dread)
+        {
+            if (correct) dread.Good();
+            else dread.Bad(cam, env ? env.heartbeat : null);
+        }
 
         if (correct)
             score += 10;
@@ -337,12 +435,16 @@ public class PhoneCallManager : MonoBehaviour
         }
         if (env) env.SetHorrorAudio(shields);
 
-        string wrongTip = call.tipWrong;
-        if (choice == 0 && !string.IsNullOrEmpty(call.tipGiveWrong))   wrongTip = call.tipGiveWrong;
-        if (choice == 1 && !string.IsNullOrEmpty(call.tipVerifyWrong)) wrongTip = call.tipVerifyWrong;
-        if (choice == 2 && !string.IsNullOrEmpty(call.tipCloseWrong))  wrongTip = call.tipCloseWrong;
-        lastTip = correct ? call.tipCorrect : wrongTip;
-        if (tipText) tipText.text = lastTip;
+        lastTip = TipFor(index, choice, correct);
+        history.Add(new CallRecord
+        {
+            caller = callerText.text,
+            correct = correct,
+            lesson = Lesson(TipFor(index, choice, true)),
+            flagsFound = redFlags.Found,
+            flagsTotal = redFlags.Total
+        });
+        if (tipText) tipText.text = TipWithFlags(lastTip);
         if (tipText) tipText.gameObject.SetActive(true);
         if (btnContinue) btnContinue.gameObject.SetActive(true);
 
@@ -350,11 +452,49 @@ public class PhoneCallManager : MonoBehaviour
 
         // tutup telepon, kamera kembali
         panelCall.SetActive(false);
+        currentCall = -1;
         yield return StartCoroutine(MoveCamera(camPos, camRot, 0.6f));
 
         foreach (var m in disableDuringCall) if (m) m.enabled = true;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+    }
+
+    // Verifikasi = jalur lambat tapi benar: telepon balik nomor resmi atau cek data nasabah
+    IEnumerator PlayVerification(CallData call)
+    {
+        Color normalColor = dialogText.color;
+        dialogText.color = VerifyTextColor;
+        string dialing = call.verifyIsCorrect && IsLegitCaller(call)
+            ? Loc.T("verify.checkCustomer")
+            : Loc.T("verify.dialOfficial", OfficialNumber);
+
+        for (float t = 0f; t < VerifyDialSeconds; t += Time.deltaTime)
+        {
+            int dots = 1 + (int)(t * 3f) % 3;
+            dialogText.text = dialing + new string('.', dots);
+            yield return null;
+        }
+
+        dialogText.text = VerificationResult(call);
+        dialogText.color = normalColor;
+    }
+
+    static bool IsLegitCaller(CallData call) => call.giveIsCorrect || !call.closeIsCorrect;
+
+    static string VerificationResult(CallData call)
+    {
+        if (!call.verifyIsCorrect) return Loc.T("verify.hidden");
+        if (IsLegitCaller(call)) return Loc.T("verify.legit");
+        return Loc.T("verify.scam");
+    }
+
+    // "Tepat. Petugas asli ..." -> "Petugas asli ..."
+    static string Lesson(string tip)
+    {
+        string prefix = Loc.T("call.correctPrefix");
+        if (string.IsNullOrEmpty(tip)) return "";
+        return tip.StartsWith(prefix) ? tip.Substring(prefix.Length).Trim() : tip;
     }
 
     void Choose(int c)

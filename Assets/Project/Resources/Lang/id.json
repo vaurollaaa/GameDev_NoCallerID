@@ -1,0 +1,78 @@
+{
+  "strings": [
+    { "k": "lang.toggle", "v": "BAHASA: INDONESIA" },
+    { "k": "menu.shieldBadge", "v": "PERISAI TERSISA   2 / 3" },
+    { "k": "hud.objective.enter", "v": "Masuk ke kios." },
+    { "k": "hud.score", "v": "Skor: {0}" },
+    { "k": "hud.win", "v": "MENANG" },
+    { "k": "hud.lose", "v": "GAME OVER" },
+    { "k": "hud.shieldsLeft", "v": "Perisai tersisa: {0}" },
+    { "k": "hud.debriefHeader", "v": "CATATAN MALAM INI" },
+    { "k": "hud.correct", "v": "BENAR" },
+    { "k": "hud.wrong", "v": "SALAH" },
+    { "k": "hud.flags", "v": "tanda bahaya {0}/{1}" },
+    { "k": "hud.winLine", "v": "Fajar tiba. Kamu selamat malam ini." },
+    { "k": "hud.loseLine", "v": "Sambungan terputus." },
+    { "k": "hud.shieldsLabel", "v": "PERISAI" },
+    { "k": "hud.correctLabel", "v": "BENAR" },
+    { "k": "hud.scoreLabel", "v": "SKOR" },
+    { "k": "hud.keyLesson", "v": "PELAJARAN UTAMA" },
+    { "k": "hud.remember", "v": "INGAT" },
+    { "k": "hud.details", "v": "RINCIAN" },
+    { "k": "hud.back", "v": "KEMBALI" },
+    { "k": "pause.title", "v": "JEDA" },
+    { "k": "pause.resume", "v": "Lanjutkan" },
+    { "k": "pause.volume", "v": "Volume  {0}%" },
+    { "k": "pause.menu", "v": "Menu Utama" },
+    { "k": "door.open", "v": "Tekan [E] untuk membuka pintu" },
+    { "k": "door.close", "v": "Tekan [E] untuk menutup pintu" },
+    { "k": "call.unknownCaller", "v": "NOMOR TIDAK DIKENAL" },
+    { "k": "call.correctPrefix", "v": "Tepat." },
+    { "k": "verify.checkCustomer", "v": "Mengecek data nasabah di sistem Arunika" },
+    { "k": "verify.dialOfficial", "v": "Menelepon balik nomor resmi Arunika {0}" },
+    { "k": "verify.hidden", "v": "Nomornya disembunyikan. Tidak ada yang bisa dicek, dan penelepon makin mendesak." },
+    { "k": "verify.legit", "v": "Data cocok: penelepon terdaftar sebagai nasabah Arunika. Panggilannya asli." },
+    { "k": "verify.scam", "v": "Pusat Arunika: \"Kami tidak pernah meminta kata sandi, OTP, atau kode lewat telepon.\"" },
+    { "k": "flags.hint", "v": "Klik kata yang mencurigakan untuk bonus poin." },
+    { "k": "flags.found", "v": "Tanda bahaya ditemukan: {0}" },
+    { "k": "flags.hit", "v": "Tanda bahaya! +{0}" },
+    { "k": "flags.miss", "v": "Itu bukan tanda bahaya. -{0}" },
+    { "k": "flags.summary", "v": "Tanda bahaya: {0}/{1} ditemukan" },
+    { "k": "flags.none", "v": "Panggilan ini tidak punya tanda bahaya." },
+
+    { "k": "call.0.caller", "v": "Nomor tidak dikenal" },
+    { "k": "call.0.dialog", "v": "Selamat, kamu [menang hadiah]! Sebutkan [kata sandi akunmu] untuk klaim." },
+    { "k": "call.0.tipCorrect", "v": "Tepat. Tidak ada hadiah yang butuh kata sandi." },
+    { "k": "call.0.tipWrong", "v": "Kata sandimu bocor. Hadiah itu tidak pernah ada." },
+
+    { "k": "call.1.caller", "v": "Pelanggan Arunika" },
+    { "k": "call.1.dialog", "v": "Halo, loket Arunika buka sampai jam berapa ya hari ini?" },
+    { "k": "call.1.tipCorrect", "v": "Tepat. Pertanyaan umum seperti ini aman dijawab." },
+    { "k": "call.1.tipWrong", "v": "Itu pelanggan sungguhan. Jangan asal menutup telepon." },
+
+    { "k": "call.2.caller", "v": "Pelanggan Arunika" },
+    { "k": "call.2.dialog", "v": "Tadi ada yang minta OTP saya, saya takut. Boleh saya [sebutkan kodenya ke kamu]?" },
+    { "k": "call.2.tipCorrect", "v": "Tepat. Sarankan dia jangan membagikan kode ke siapa pun." },
+    { "k": "call.2.tipWrong", "v": "Lihat catatan di bawah." },
+    { "k": "call.2.tipGiveWrong", "v": "Petugas Arunika tidak boleh menerima OTP, bahkan dari pelanggan." },
+    { "k": "call.2.tipCloseWrong", "v": "Pelanggan yang ketakutan butuh bantuan. Jangan tutup teleponnya." },
+
+    { "k": "call.3.caller", "v": "0000-777-666" },
+    { "k": "call.3.dialog", "v": "Akunmu akan [diblokir 5 menit lagi]! [Segera] sebutkan [kode verifikasi]." },
+    { "k": "call.3.tipCorrect", "v": "Tepat. Penipu menekan dengan waktu supaya kamu tidak sempat berpikir." },
+    { "k": "call.3.tipWrong", "v": "Kamu panik dan menyerah. Kode verifikasi tidak boleh diberikan." },
+
+    { "k": "call.4.caller", "v": "Nomor disembunyikan" },
+    { "k": "call.4.dialog", "v": "[Tidak ada waktu]! Sebutkan [kode] sekarang, atau [akunmu hilang]." },
+    { "k": "call.4.tipCorrect", "v": "Tepat. Kalau tidak bisa dipastikan, tutup telepon." },
+    { "k": "call.4.tipWrong", "v": "Nomor disembunyikan dan penelepon mendesak. Itu tanda penipuan." },
+    { "k": "call.4.tipGiveWrong", "v": "Kode verifikasi tidak boleh diberikan, apa pun alasannya." },
+    { "k": "call.4.tipVerifyWrong", "v": "Nomor disembunyikan, jadi tidak ada yang bisa dicek. Tutup saja." }
+  ],
+  "scene": [
+    {
+      "k": "Telepon akan berdering. Kamu harus memilih:\n\n\nBERIKAN - memberi data yang diminta penelepon\nVERIFIKASI - memastikan identitas lewat nomor resmi\nTUTUP - menolak dan mengakhiri panggilan\n\n\nKamu punya 3 PERISAI. Salah memberi data = satu perisai pecah.\nPerisai habis, permainan berakhir.\n\n\nJANGAN PERNAH memberikan OTP atau kata sandi kepada siapa pun.\n\n\nKONTROL\nWASD : Jalan \t      Mouse : Melihat\nE / F : Interaksi Shift : Lompat",
+      "v": "Telepon akan berdering. Kamu harus memilih:\n\nBERIKAN - memberi data yang diminta penelepon\nVERIFIKASI - memastikan identitas lewat nomor resmi\nTUTUP - menolak dan mengakhiri panggilan\n\nKLIK KATA MENCURIGAKAN: +3 poin per tanda bahaya, -1 kalau salah klik.\n\nKamu punya 3 PERISAI. Salah memberi data = satu perisai pecah.\nPerisai habis, permainan berakhir.\n\nJANGAN PERNAH memberikan OTP atau kata sandi kepada siapa pun.\n\nKONTROL:  WASD jalan,  Mouse melihat,  E/F interaksi,  Shift lompat,  Esc jeda"
+    }
+  ]
+}
