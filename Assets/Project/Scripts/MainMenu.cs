@@ -21,6 +21,9 @@ public class MainMenu : MonoBehaviour
     float nextFlicker;
     System.Action refreshLanguage;
     float flickerEnd;
+    Scene loadedBackdrop;
+    bool backdropReady;
+    float nextMuteSweep;
 
     void Start()
     {
@@ -60,6 +63,10 @@ public class MainMenu : MonoBehaviour
             yield break;
         }
 
+        loadedBackdrop = backdropScene;
+        backdropReady = true;
+        MuteBackdropAudio();
+
         if (!SceneManager.SetActiveScene(backdropScene))
             Debug.LogError($"Could not activate menu backdrop scene '{backdropSceneName}'.");
 
@@ -90,6 +97,7 @@ public class MainMenu : MonoBehaviour
             foreach (AudioSource source in root.GetComponentsInChildren<AudioSource>(true))
             {
                 source.Stop();
+                source.mute = true;
                 source.enabled = false;
             }
 
@@ -166,6 +174,21 @@ public class MainMenu : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         ShowShieldBadge();
+    }
+
+    void MuteBackdropAudio()
+    {
+        if (!backdropReady || !loadedBackdrop.IsValid() || !loadedBackdrop.isLoaded) return;
+
+        foreach (GameObject root in loadedBackdrop.GetRootGameObjects())
+        {
+            foreach (AudioSource source in root.GetComponentsInChildren<AudioSource>(true))
+            {
+                source.playOnAwake = false;
+                source.mute = true;
+                if (source.isPlaying) source.Stop();
+            }
+        }
     }
 
     void ShowShieldBadge()
@@ -254,6 +277,12 @@ public class MainMenu : MonoBehaviour
 
     void Update()
     {
+        if (backdropReady && Time.unscaledTime >= nextMuteSweep)
+        {
+            nextMuteSweep = Time.unscaledTime + 0.25f;
+            MuteBackdropAudio();
+        }
+
         if (title == null) return;
 
         if (Time.time >= nextFlicker)
