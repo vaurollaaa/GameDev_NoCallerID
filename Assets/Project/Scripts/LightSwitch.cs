@@ -22,7 +22,12 @@ public class LightSwitch : MonoBehaviour
     public bool requiresSitting = false;
     public MaleChara playerScript;
 
+    [Tooltip("Tambahan ukuran area bidik (meter)")]
+    public float aimPadding = 0.1f;
+
     private bool isOn;
+    private bool hasBounds;
+    private Bounds lookBounds;
     private AudioSource audioSource;
 
     void Start()
@@ -30,8 +35,20 @@ public class LightSwitch : MonoBehaviour
         if (playerScript == null)
             playerScript = Object.FindAnyObjectByType<MaleChara>();
 
+        CacheBounds();
         if (ceilingLight != null) isOn = ceilingLight.enabled;
         if (interactUI != null) interactUI.SetActive(false);
+    }
+
+    void CacheBounds()
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return;
+
+        lookBounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) lookBounds.Encapsulate(renderers[i].bounds);
+        lookBounds.Expand(aimPadding);
+        hasBounds = true;
     }
 
     void Update()
@@ -43,7 +60,6 @@ public class LightSwitch : MonoBehaviour
         if (interactUI != null && interactUI.activeSelf != canInteract)
             interactUI.SetActive(canInteract);
 
-        // Diubah menggunakan tombol F untuk menyalakan/mematikan lampu
         bool fPressed = Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame;
         if (canInteract && fPressed)
             Toggle();
@@ -51,28 +67,27 @@ public class LightSwitch : MonoBehaviour
 
     bool CanInteract()
     {
-        // 1. Cek syarat duduk (jika diwajibkan untuk lampu meja)
         if (requiresSitting && !playerScript.isSitting)
             return false;
 
-        // 2. Jika saklar biasa (tidak butuh duduk), tapi pemain sedang duduk -> jangan aktifkan saklar
         if (!requiresSitting && playerScript.isSitting)
             return false;
 
-        // 3. Cek jarak posisi pemain ke saklar/lampu
         if (Vector3.Distance(playerScript.transform.position, transform.position) > interactDistance)
             return false;
 
-        // 4. Cek tatapan mata / sorotan kamera (Raycast)
         if (requireLookAt)
         {
             Transform cam = playerScript.cameraTransform;
             if (cam == null) return false;
 
-            // Menggunakan Physics.Raycast dari tengah kamera
-            if (Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Ignore))
+            if (hasBounds)
             {
-                // Memastikan objek yang terkena raycast adalah saklar ini atau anak objeknya (child)
+                if (!lookBounds.IntersectRay(new Ray(cam.position, cam.forward), out float d) || d > interactDistance)
+                    return false;
+            }
+            else if (Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Ignore))
+            {
                 if (hit.collider.transform != transform && !hit.collider.transform.IsChildOf(transform))
                     return false;
             }
@@ -83,6 +98,12 @@ public class LightSwitch : MonoBehaviour
         }
 
         return true;
+    }
+
+    public void SetOn(bool on)
+    {
+        isOn = on;
+        if (ceilingLight != null) ceilingLight.enabled = on;
     }
 
     void Toggle()

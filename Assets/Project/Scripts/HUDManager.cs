@@ -86,7 +86,7 @@ public class HUDManager : MonoBehaviour
 
     void Start()
     {
-        ShowObjective(Loc.T("hud.objective.enter"), 6f);
+        if (!GameState.WakeAtDesk) ShowObjective(Loc.T("hud.objective.enter"), 6f);
         Loc.Changed += RefreshLanguage;
     }
 
@@ -486,8 +486,8 @@ public class HUDManager : MonoBehaviour
         hudExplore.SetActive(false);
         hudSeated.SetActive(true);
         panelResult.SetActive(false);
-        SetScore(0);
-        SetShields(3);
+        SetScore(GameState.Score);
+        SetShields(GameState.Shield);
     }
 
     // ---------- Isi HUD ----------

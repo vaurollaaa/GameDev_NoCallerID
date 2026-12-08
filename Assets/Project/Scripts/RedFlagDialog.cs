@@ -5,8 +5,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Pemain mengklik kata mencurigakan di dialog penelepon.
-// Tanda bahaya ditulis di teks dialog sebagai [frasa]; klik frasa itu = poin, klik kata lain = minus.
 public class RedFlagDialog : MonoBehaviour
 {
     public const int FlagPoints = 3;
@@ -27,6 +25,7 @@ public class RedFlagDialog : MonoBehaviour
     readonly HashSet<int> wrongWords = new HashSet<int>();
     bool active;
     bool revealed;
+    int hintIndex = -1;
     string feedback;
     Color feedbackColor;
     float feedbackUntil;
@@ -51,12 +50,23 @@ public class RedFlagDialog : MonoBehaviour
         wrongWords.Clear();
         active = true;
         revealed = false;
+        hintIndex = -1;
         feedbackUntil = 0f;
         counter.gameObject.SetActive(true);
         Render();
     }
 
-    // Bahasa berganti di tengah panggilan: frasa yang sudah ditemukan tetap ditandai berdasarkan urutannya
+    public void HintOne()
+    {
+        for (int i = 0; i < found.Length; i++)
+        {
+            if (found[i]) continue;
+            hintIndex = i;
+            break;
+        }
+        Render();
+    }
+
     public void SetSource(string text)
     {
         source = text ?? "";
@@ -84,6 +94,7 @@ public class RedFlagDialog : MonoBehaviour
     string Mark(string phrase, int index)
     {
         if (found[index]) return $"<link=\"f{index}\"><color={FoundColor}><u>{phrase}</u></color></link>";
+        if (index == hintIndex && !revealed) return $"<link=\"f{index}\"><color={MissedColor}><u>{phrase}</u></color></link>";
         if (revealed) return $"<color={MissedColor}><u>{phrase}</u></color>";
         return $"<link=\"f{index}\">{phrase}</link>";
     }
