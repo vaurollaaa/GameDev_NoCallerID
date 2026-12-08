@@ -4,23 +4,23 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.SceneManagement;
 
 [System.Serializable]
 public class CallData
 {
     public string callerName = "Nomor tidak dikenal";
     [TextArea(2, 5)] public string dialog;
-    public bool giveIsCorrect = false;    // pilihan "Berikan" benar?
-    public bool verifyIsCorrect = true;   // pilihan "Verifikasi" benar?
-    public bool closeIsCorrect = true;    // pilihan "Tutup" benar?
+    public bool giveIsCorrect = false;
+    public bool verifyIsCorrect = true;
+    public bool closeIsCorrect = true;
     [TextArea(1, 3)] public string tipCorrect;
-    [TextArea(1, 3)] public string tipWrong;          // tip umum kalau salah
-    [TextArea(1, 3)] public string tipGiveWrong;      // opsional: khusus salah di Berikan
-    [TextArea(1, 3)] public string tipVerifyWrong;    // opsional: khusus salah di Verifikasi
-    [TextArea(1, 3)] public string tipCloseWrong;     // opsional: khusus salah di Tutup
+    [TextArea(1, 3)] public string tipWrong;
+    [TextArea(1, 3)] public string tipGiveWrong;
+    [TextArea(1, 3)] public string tipVerifyWrong;
+    [TextArea(1, 3)] public string tipCloseWrong;
 }
 
-// Satu baris debrief: siapa yang menelepon, benar/salah, dan pelajarannya
 public struct CallRecord
 {
     public string caller;
@@ -39,17 +39,17 @@ public class PhoneCallManager : MonoBehaviour
     public static PhoneCallManager Instance;
 
     [Header("Telepon")]
-    public Transform phone;              // objek Telepon (untuk bergetar)
+    public Transform phone;
     public AudioSource ringAudio;
 
     [Header("Kamera")]
     public Camera cam;
     public Transform phoneViewPoint;
-    public MonoBehaviour[] disableDuringCall;   // mis. Male_chara
-    public MonoBehaviour[] disableWhileSeated;  // mis. PlayerInteractor
+    public MonoBehaviour[] disableDuringCall;
+    public MonoBehaviour[] disableWhileSeated;
 
     [Header("UI")]
-    public TMP_Text promptText;          // TextTelepon
+    public TMP_Text promptText;
     public GameObject panelCall;
     public TMP_FontAsset callFont;
     public TMP_FontAsset callerFont;
@@ -59,6 +59,10 @@ public class PhoneCallManager : MonoBehaviour
     public Button btnGive, btnVerify, btnClose, btnContinue;
 
     [Header("Alur")]
+    public bool callsEnabled = true;
+    public float afterCctvDelay = 1.5f;
+    public float phoneLookDistance = 3.5f;
+    public float phoneAimPadding = 0.12f;
     public float firstCallDelay = 4f;
     public float betweenCallDelay = 3f;
     public CallData[] calls;
@@ -66,17 +70,20 @@ public class PhoneCallManager : MonoBehaviour
     [Header("Lingkungan (Perisai)")]
     public ShieldEnvironment env;
 
-    int shields = 3;
-    int score = 0;
+    int shields { get => GameState.Shield; set => GameState.Shield = value; }
+    int score { get => GameState.Score; set => GameState.Score = value; }
     int choice = -1;
     bool continuePressed;
     bool ringing, answered;
     string lastTip = "";
-    readonly List<CallRecord> history = new List<CallRecord>();
+    List<CallRecord> history => GameState.History;
     DreadFeedback dread;
     RedFlagDialog redFlags;
     int currentCall = -1;
     bool choosing;
+
+    public bool IsRinging => ringing;
+    public bool InCall => currentCall >= 0;
 
     static readonly Color32 CallPanelColor = new Color32(15, 19, 24, 248);
     static readonly Color32 CallButtonColor = new Color32(40, 48, 58, 255);
@@ -123,7 +130,6 @@ public class PhoneCallManager : MonoBehaviour
         if (delta > 0 && dread) dread.Good();
     }
 
-    // Teks panggilan dari file bahasa (call.<urutan>.<field>); kalau tidak ada, pakai isi Inspector
     static string CallText(int index, string field, string inspectorValue)
     {
         string key = $"call.{index}.{field}";
@@ -297,23 +303,48 @@ public class PhoneCallManager : MonoBehaviour
 
     void Update()
     {
-        if (ringing && !answered && Keyboard.current != null &&
-            Keyboard.current.eKey.wasPressedThisFrame)
+        if (!ringing || answered) return;
+
+        bool aimed = LookingAtPhone();
+        if (promptText && promptText.gameObject.activeSelf != aimed)
+            promptText.gameObject.SetActive(aimed);
+
+        if (aimed && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
             answered = true;
     }
 
-    // Panggil ini begitu pemain selesai duduk
+    bool LookingAtPhone()
+    {
+        if (!phone || !cam) return false;
+        Renderer[] renderers = phone.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return false;
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        bounds.Expand(phoneAimPadding);
+
+        Transform view = cam.transform;
+        return bounds.IntersectRay(new Ray(view.position, view.forward), out float d) && d <= phoneLookDistance;
+    }
+
+    IEnumerator WaitCctvClosed()
+    {
+        while (CCTVSystem.Instance != null && CCTVSystem.Instance.IsOpen)
+        {
+            yield return null;
+            if (!CCTVSystem.Instance.IsOpen) yield return new WaitForSeconds(afterCctvDelay);
+        }
+    }
+
     public void BeginGame()
     {
         StopAllCoroutines();
         foreach (var m in disableWhileSeated) if (m) m.enabled = false;
-        shields = 3;
-        score = 0;
-        history.Clear();
-        if (env) env.SetShield(3, 0f);   // reset lingkungan ke kondisi normal
+        GameState.MarkNightStartOnce();
+        if (env) env.SetShield(shields, 0f);
         if (HUDManager.Instance != null)
             HUDManager.Instance.ShowSeated();
-        StartCoroutine(GameLoop());
+        if (callsEnabled) StartCoroutine(GameLoop());
     }
 
     [ContextMenu("Test BeginGame")]
@@ -321,15 +352,17 @@ public class PhoneCallManager : MonoBehaviour
 
     IEnumerator GameLoop()
     {
-        for (int i = 0; i < calls.Length; i++)
+        int first = GameState.FirstCallIndex;
+        int last = Mathf.Min(first + GameState.CallCount, calls.Length);
+        for (int i = first; i < last; i++)
         {
-            yield return new WaitForSeconds(i == 0 ? firstCallDelay : betweenCallDelay);
+            yield return new WaitForSeconds(i == first ? firstCallDelay : betweenCallDelay);
+            yield return StartCoroutine(WaitCctvClosed());
             yield return StartCoroutine(RingUntilAnswered());
 
             int shieldsBefore = shields;
             yield return StartCoroutine(RunCall(i));
 
-            // perisai berkurang -> lingkungan berubah setelah kamera kembali
             if (env && shields > 0 && shields != shieldsBefore)
                 env.SetShield(shields);
 
@@ -337,15 +370,23 @@ public class PhoneCallManager : MonoBehaviour
             {
                 if (env) yield return StartCoroutine(env.PlayLose());
                 ShowResultSafely(false);
+                GameState.RegisterDream();
                 yield break;
             }
+        }
+
+        if (!GameState.IsLastNight)
+        {
+            GameState.NextNight();
+            yield return new WaitForSeconds(1f);
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            yield break;
         }
 
         if (env) yield return StartCoroutine(env.PlayWin());
         ShowResultSafely(true);
     }
 
-    // Tampilkan result sambil memastikan kursor bebas dan script pemain tidak menguncinya lagi
     void ShowResultSafely(bool win)
     {
         foreach (var m in disableDuringCall) if (m) m.enabled = false;
@@ -355,7 +396,8 @@ public class PhoneCallManager : MonoBehaviour
         Cursor.visible = true;
 
         if (HUDManager.Instance != null)
-            HUDManager.Instance.ShowResult(win, score, win ? shields : 0, lastTip, history);
+            HUDManager.Instance.ShowResult(win, score, win ? shields : 0, lastTip, new List<CallRecord>(history));
+        if (win) GameState.NewGame();
     }
 
     IEnumerator RingUntilAnswered()
@@ -363,7 +405,6 @@ public class PhoneCallManager : MonoBehaviour
         ringing = true;
         answered = false;
         ringAudio.Play();
-        promptText.gameObject.SetActive(true);
 
         Quaternion startRot = phone.localRotation;
         while (!answered)
@@ -390,10 +431,8 @@ public class PhoneCallManager : MonoBehaviour
         Vector3 camPos = cam.transform.position;
         Quaternion camRot = cam.transform.rotation;
 
-        // kamera mendekat + gagang terangkat
         yield return StartCoroutine(MoveCamera(phoneViewPoint.position, phoneViewPoint.rotation, 0.6f));
 
-        // tampilkan panel
         ResetButtons();
         callerText.text = CallerLabel(index);
         tipText.gameObject.SetActive(false);
@@ -407,6 +446,27 @@ public class PhoneCallManager : MonoBehaviour
         yield return new WaitUntil(() => choice >= 0);
         choosing = false;
         redFlags.End(true);
+
+        if (index == 0 && choice == 1 && !GameState.ExpeditionDone && ExpeditionQuest.Instance != null)
+        {
+            panelCall.SetActive(false);
+            yield return StartCoroutine(MoveCamera(camPos, camRot, 0.6f));
+            foreach (var m in disableDuringCall) if (m) m.enabled = true;
+            foreach (var m in disableWhileSeated) if (m) m.enabled = true;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+
+            yield return StartCoroutine(ExpeditionQuest.Instance.Run());
+
+            foreach (var m in disableWhileSeated) if (m) m.enabled = false;
+            foreach (var m in disableDuringCall) if (m) m.enabled = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            camPos = cam.transform.position;
+            camRot = cam.transform.rotation;
+            yield return StartCoroutine(MoveCamera(phoneViewPoint.position, phoneViewPoint.rotation, 0.6f));
+            panelCall.SetActive(true);
+        }
 
         bool correct = choice == 0 ? call.giveIsCorrect
                      : choice == 1 ? call.verifyIsCorrect
@@ -424,7 +484,10 @@ public class PhoneCallManager : MonoBehaviour
         }
 
         if (correct)
+        {
             score += 10;
+            GameState.Correct++;
+        }
         else
             shields = Mathf.Max(0, shields - 1);
 
@@ -450,7 +513,6 @@ public class PhoneCallManager : MonoBehaviour
 
         yield return new WaitUntil(() => continuePressed);
 
-        // tutup telepon, kamera kembali
         panelCall.SetActive(false);
         currentCall = -1;
         yield return StartCoroutine(MoveCamera(camPos, camRot, 0.6f));
@@ -460,7 +522,6 @@ public class PhoneCallManager : MonoBehaviour
         Cursor.visible = false;
     }
 
-    // Verifikasi = jalur lambat tapi benar: telepon balik nomor resmi atau cek data nasabah
     IEnumerator PlayVerification(CallData call)
     {
         Color normalColor = dialogText.color;
@@ -489,7 +550,6 @@ public class PhoneCallManager : MonoBehaviour
         return Loc.T("verify.scam");
     }
 
-    // "Tepat. Petugas asli ..." -> "Petugas asli ..."
     static string Lesson(string tip)
     {
         string prefix = Loc.T("call.correctPrefix");
@@ -499,7 +559,7 @@ public class PhoneCallManager : MonoBehaviour
 
     void Choose(int c)
     {
-        if (choice >= 0) return;   // abaikan klik kedua
+        if (choice >= 0) return;
         choice = c;
     }
 

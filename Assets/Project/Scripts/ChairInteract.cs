@@ -18,7 +18,6 @@ public class ChairInteract : MonoBehaviour
     [Header("Setelan Rotasi Kamera Saat Duduk")]
     public Vector3 sittingCamRotationOffset = new Vector3(8f, 0f, 0f);
 
-    // BARU: alur game
     [Header("Alur Game")]
     [Tooltip("Kalau true, pemain tidak bisa berdiri lagi setelah duduk (sesuai alur: kamera terkunci)")]
     public bool lockSeatAfterSit = true;
@@ -35,7 +34,9 @@ public class ChairInteract : MonoBehaviour
     private MaleChara maleCharaScript;
     private AudioSource audioSource;
     private bool isSitting = false;
-    private bool gameStarted = false; // BARU
+    private bool gameStarted = false;
+
+    public bool IsSitting => isSitting;
 
     private Vector3 originalPos;
     private Quaternion originalRot;
@@ -60,11 +61,9 @@ public class ChairInteract : MonoBehaviour
         }
         else
         {
-            // Saat duduk, sembunyikan UI kursi
             if (interactUI != null && interactUI.activeSelf)
                 interactUI.SetActive(false);
 
-            // BARU: kalau dikunci, E dipakai untuk mengangkat telepon, bukan berdiri
             if (lockSeatAfterSit) return;
 
             if (kb.eKey.wasPressedThisFrame)
@@ -103,6 +102,19 @@ public class ChairInteract : MonoBehaviour
         if (!isSitting) playerRoot = null;
     }
 
+    public void ForceSit()
+    {
+        if (isSitting) return;
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (!player) return;
+        playerRoot = player.transform.root;
+        playerController = playerRoot.GetComponentInChildren<CharacterController>();
+        playerAnimator = playerRoot.GetComponentInChildren<Animator>();
+        maleCharaScript = playerRoot.GetComponentInChildren<MaleChara>();
+        if (!maleCharaScript) return;
+        SitDown();
+    }
+
     void SitDown()
     {
         isSitting = true;
@@ -126,7 +138,6 @@ public class ChairInteract : MonoBehaviour
 
         if (playerAnimator != null) playerAnimator.SetBool("isSitting", true);
 
-        // BARU: mulai game telepon (hanya sekali)
         if (startPhoneGameOnSit && !gameStarted && PhoneCallManager.Instance != null)
         {
             gameStarted = true;
@@ -134,7 +145,7 @@ public class ChairInteract : MonoBehaviour
         }
     }
 
-    void StandUp()
+    public void StandUp()
     {
         isSitting = false;
         PlayInteractionSound();

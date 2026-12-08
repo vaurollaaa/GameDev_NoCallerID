@@ -296,6 +296,7 @@ public class MainMenu : MonoBehaviour
     public void OnPlay()
     {
         Time.timeScale = 1f;
+        GameState.NewGame();
         SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
     }
     public void OnHowTo() => panelHowTo.SetActive(true);

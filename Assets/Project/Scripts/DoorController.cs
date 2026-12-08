@@ -2,8 +2,11 @@ using UnityEngine;
 
 public class DoorController : MonoBehaviour
 {
-    public float openAngle = 90f;   // ganti -90 kalau arahnya terbalik
-    public float duration = 0.8f;   // lama buka/tutup untuk Toggle
+    public float openAngle = 90f;
+    public float duration = 0.8f;
+    public bool rotateAroundWorldUp = false;
+    public bool useBoundsHinge = false;
+    public bool hingeAtMax = false;
 
     [Header("Audio")]
     public AudioClip creakClip;
@@ -17,16 +20,48 @@ public class DoorController : MonoBehaviour
     Quaternion closedRot;
     AudioSource audioSource;
     AudioSource closeImpactSource;
-    float current;      // sudut sekarang
+    Vector3 hingePoint;
+    float appliedAngle;
+    float current;
     float startAngle;
     float target;
     float dur = 1f;
-    float t = 1f;       // 1 = tidak sedang bergerak
+    float t = 1f;
     bool closeImpactPending;
 
     void Start()
     {
         closedRot = transform.rotation;
+        if (useBoundsHinge) hingePoint = ComputeHinge(out _);
+    }
+
+    Vector3 ComputeHinge(out Bounds b)
+    {
+        var rs = GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0)
+        {
+            b = new Bounds(transform.position, Vector3.one);
+            return transform.position;
+        }
+
+        b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+
+        Vector3 p = b.center;
+        if (b.size.x >= b.size.z) p.x = hingeAtMax ? b.max.x : b.min.x;
+        else p.z = hingeAtMax ? b.max.z : b.min.z;
+        return p;
+    }
+
+    void OnDrawGizmosSelected()
+    {
+        if (!useBoundsHinge) return;
+        Vector3 h = Application.isPlaying ? hingePoint : ComputeHinge(out Bounds b);
+        Bounds bb;
+        ComputeHinge(out bb);
+        Gizmos.color = Color.red;
+        Gizmos.DrawSphere(h, bb.size.magnitude * 0.04f);
+        Gizmos.DrawLine(h - Vector3.up * bb.size.y, h + Vector3.up * bb.size.y);
     }
 
     public void Toggle()
@@ -34,7 +69,6 @@ public class DoorController : MonoBehaviour
         MoveTo(IsOpen ? 0f : openAngle, duration);
     }
 
-    // Gerak ke sudut tertentu (derajat dari posisi tertutup)
     public void MoveTo(float angle, float time)
     {
         if (creakClip && Mathf.Abs(angle - current) > 1f)
@@ -68,7 +102,18 @@ public class DoorController : MonoBehaviour
 
         t = Mathf.Min(1f, t + Time.deltaTime / dur);
         current = Mathf.Lerp(startAngle, target, Mathf.SmoothStep(0f, 1f, t));
-        transform.rotation = closedRot * Quaternion.Euler(0f, current, 0f);
+
+        if (useBoundsHinge)
+        {
+            transform.RotateAround(hingePoint, Vector3.up, current - appliedAngle);
+            appliedAngle = current;
+        }
+        else
+        {
+            transform.rotation = rotateAroundWorldUp
+                ? Quaternion.AngleAxis(current, Vector3.up) * closedRot
+                : closedRot * Quaternion.Euler(0f, current, 0f);
+        }
 
         if (t >= 1f && closeImpactPending)
         {
