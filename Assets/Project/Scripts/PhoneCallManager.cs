@@ -14,6 +14,9 @@ public class CallData
     public bool giveIsCorrect = false;
     public bool verifyIsCorrect = true;
     public bool closeIsCorrect = true;
+    [Header("Label tombol Give (kosong = label bawaan)")]
+    public string giveLabel;
+    public string giveLabelEn;
     [TextArea(1, 3)] public string tipCorrect;
     [TextArea(1, 3)] public string tipWrong;
     [TextArea(1, 3)] public string tipGiveWrong;
@@ -23,11 +26,13 @@ public class CallData
 
 public struct CallRecord
 {
-    public string caller;
+    public int index;
     public bool correct;
-    public string lesson;
     public int flagsFound;
     public int flagsTotal;
+
+    public string caller => PhoneCallManager.CallerFor(index);
+    public string lesson => PhoneCallManager.LessonFor(index);
 }
 
 public class PhoneCallManager : MonoBehaviour
@@ -37,6 +42,7 @@ public class PhoneCallManager : MonoBehaviour
     static readonly Color32 VerifyTextColor = new Color32(170, 210, 230, 255);
 
     public static PhoneCallManager Instance;
+    static CallData[] cachedCalls;
 
     [Header("Telepon")]
     public Transform phone;
@@ -66,6 +72,8 @@ public class PhoneCallManager : MonoBehaviour
     public float firstCallDelay = 4f;
     public float betweenCallDelay = 3f;
     public CallData[] calls;
+    [Tooltip("ON = kelima telepon adalah penipuan: Give salah, Verify benar, Hang Up benar (sesuai alur). Mengabaikan centang di tiap Call")]
+    public bool allCallsAreScams = true;
 
     [Header("Lingkungan (Perisai)")]
     public ShieldEnvironment env;
@@ -81,6 +89,9 @@ public class PhoneCallManager : MonoBehaviour
     RedFlagDialog redFlags;
     int currentCall = -1;
     bool choosing;
+    string defaultGiveLabel;
+    string defaultVerifyLabel;
+    string defaultCloseLabel;
 
     public bool IsRinging => ringing;
     public bool InCall => currentCall >= 0;
@@ -91,12 +102,23 @@ public class PhoneCallManager : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        cachedCalls = calls;
         if (promptText) promptText.gameObject.SetActive(false);
         if (panelCall) panelCall.SetActive(false);
     }
 
     void Start()
     {
+        if (allCallsAreScams && calls != null)
+        {
+            foreach (CallData c in calls)
+            {
+                c.giveIsCorrect = false;
+                c.verifyIsCorrect = true;
+                c.closeIsCorrect = true;
+            }
+        }
+
         if (btnGive) btnGive.onClick.AddListener(() => Choose(0));
         if (btnVerify) btnVerify.onClick.AddListener(() => Choose(1));
         if (btnClose) btnClose.onClick.AddListener(() => Choose(2));
@@ -136,15 +158,22 @@ public class PhoneCallManager : MonoBehaviour
         return Loc.Has(key) ? Loc.T(key) : inspectorValue;
     }
 
-    string CallerLabel(int index)
+    public static string CallerFor(int index)
     {
-        string name = CallText(index, "caller", calls[index].callerName);
+        if (cachedCalls == null || index < 0 || index >= cachedCalls.Length) return Loc.T("call.unknownCaller");
+        string name = CallText(index, "caller", cachedCalls[index].callerName);
         return string.IsNullOrWhiteSpace(name) ? Loc.T("call.unknownCaller") : name.ToUpperInvariant();
     }
 
-    string TipFor(int index, int pick, bool correct)
+    public static string LessonFor(int index)
     {
-        CallData call = calls[index];
+        if (cachedCalls == null || index < 0 || index >= cachedCalls.Length) return "";
+        return Lesson(TipOf(index, 0, true));
+    }
+
+    static string TipOf(int index, int pick, bool correct)
+    {
+        CallData call = cachedCalls[index];
         if (correct) return CallText(index, "tipCorrect", call.tipCorrect);
         string specific = pick == 0 ? CallText(index, "tipGiveWrong", call.tipGiveWrong)
                         : pick == 1 ? CallText(index, "tipVerifyWrong", call.tipVerifyWrong)
@@ -152,12 +181,17 @@ public class PhoneCallManager : MonoBehaviour
         return string.IsNullOrEmpty(specific) ? CallText(index, "tipWrong", call.tipWrong) : specific;
     }
 
+    string CallerLabel(int index) => CallerFor(index);
+
+    string TipFor(int index, int pick, bool correct) => TipOf(index, pick, correct);
+
     string TipWithFlags(string tip) => tip + "\n<size=80%>" + redFlags.Summary() + "</size>";
 
     void RefreshCallTexts()
     {
         if (currentCall < 0 || !panelCall || !panelCall.activeSelf) return;
         callerText.text = CallerLabel(currentCall);
+        SetButtonLabels(currentCall);
         if (choosing)
         {
             redFlags.SetSource(CallText(currentCall, "dialog", calls[currentCall].dialog));
@@ -187,7 +221,7 @@ public class PhoneCallManager : MonoBehaviour
 
             Outline outline = panelCall.GetComponent<Outline>();
             if (!outline) outline = panelCall.AddComponent<Outline>();
-            outline.effectColor = new Color32(117, 66, 59, 230);
+            outline.effectColor = new Color(0.42f, 0.46f, 0.52f, 0.9f);
             outline.effectDistance = new Vector2(2f, 2f);
             outline.useGraphicAlpha = false;
 
@@ -244,8 +278,6 @@ public class PhoneCallManager : MonoBehaviour
             new Color32(24, 29, 35, 255));
         SetCallDecoration("CallTipBacking", new Vector2(820f, 110f), new Vector2(0f, -160f),
             new Color32(28, 37, 34, 255));
-        SetCallDecoration("CallPanelAccent", new Vector2(720f, 3f), new Vector2(0f, 220f),
-            new Color32(164, 75, 58, 230));
 
         StyleCallButton(btnGive, new Vector2(-275f, -45f));
         StyleCallButton(btnVerify, new Vector2(0f, -45f));
@@ -253,7 +285,7 @@ public class PhoneCallManager : MonoBehaviour
         if (btnContinue)
         {
             SetCallElementLayout(btnContinue.GetComponent<RectTransform>(), new Vector2(280f, 62f), new Vector2(0f, -263f));
-            if (btnContinue.image) btnContinue.image.color = new Color32(107, 57, 51, 255);
+            if (btnContinue.image) btnContinue.image.color = new Color32(58, 68, 80, 255);
             foreach (TMP_Text label in btnContinue.GetComponentsInChildren<TMP_Text>(true))
                 label.color = Color.white;
         }
@@ -347,40 +379,92 @@ public class PhoneCallManager : MonoBehaviour
         if (callsEnabled) StartCoroutine(GameLoop());
     }
 
+    public void SetWalking(bool walking)
+    {
+        foreach (var m in disableWhileSeated) if (m) m.enabled = walking;
+        foreach (var m in disableDuringCall) if (m) m.enabled = true;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    static void SetButtonLabel(Button button, string custom, ref string cache)
+    {
+        if (!button) return;
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+        if (!label) return;
+        if (cache == null) cache = label.text;
+        if (!string.IsNullOrWhiteSpace(custom)) label.text = custom;
+        else label.text = SceneTextLocalizer.Localized(label) ?? cache;
+    }
+
+    void SetButtonLabels(int index)
+    {
+        CallData call = calls[index];
+        string give = Loc.Language == Loc.English ? call.giveLabelEn : call.giveLabel;
+        SetButtonLabel(btnGive, CallText(index, "btnGive", give), ref defaultGiveLabel);
+        SetButtonLabel(btnVerify, CallText(index, "btnVerify", null), ref defaultVerifyLabel);
+        SetButtonLabel(btnClose, CallText(index, "btnClose", null), ref defaultCloseLabel);
+    }
+
+    void EnsureSeatedAtDesk()
+    {
+        ChairInteract chair = FindAnyObjectByType<ChairInteract>();
+        if (chair && !chair.IsSitting) chair.ForceSit();
+    }
+
     [ContextMenu("Test BeginGame")]
     void TestBegin() => BeginGame();
 
     IEnumerator GameLoop()
     {
-        int first = GameState.FirstCallIndex;
-        int last = Mathf.Min(first + GameState.CallCount, calls.Length);
-        for (int i = first; i < last; i++)
+        while (true)
         {
-            yield return new WaitForSeconds(i == first ? firstCallDelay : betweenCallDelay);
-            yield return StartCoroutine(WaitCctvClosed());
-            yield return StartCoroutine(RingUntilAnswered());
 
-            int shieldsBefore = shields;
-            yield return StartCoroutine(RunCall(i));
+            while (NightFlow.Instance != null && NightFlow.Instance.Busy) yield return null;
 
-            if (env && shields > 0 && shields != shieldsBefore)
-                env.SetShield(shields);
+            GameState.MarkNightStartOnce();
+            if (NightFlow.Instance != null)
+                yield return StartCoroutine(NightFlow.Instance.PreCallSequence(GameState.Night));
 
-            if (shields <= 0)
+            int first = GameState.FirstCallIndex;
+            int last = Mathf.Min(first + GameState.CallCount, calls.Length);
+            for (int i = first; i < last; i++)
             {
-                if (env) yield return StartCoroutine(env.PlayLose());
-                ShowResultSafely(false);
-                GameState.RegisterDream();
+                yield return new WaitForSeconds(i == first ? firstCallDelay : betweenCallDelay);
+                yield return StartCoroutine(WaitCctvClosed());
+                yield return StartCoroutine(RingUntilAnswered());
+
+                int shieldsBefore = shields;
+                yield return StartCoroutine(RunCall(i));
+
+                if (env && shields > 0 && shields != shieldsBefore)
+                    env.SetShield(shields);
+
+                if (shields <= 0)
+                {
+                    if (env) yield return StartCoroutine(env.PlayLose());
+                    ShowResultSafely(false);
+                    if (GameState.Night == 1) GameState.ExpeditionDone = false;
+                    GameState.RegisterDream();
+                    yield break;
+                }
+            }
+
+            if (GameState.IsLastNight) break;
+
+            EnsureSeatedAtDesk();
+            if (NightFlow.Instance != null)
+            {
+                yield return StartCoroutine(NightFlow.Instance.NightTransition(GameState.Night));
                 yield break;
             }
-        }
-
-        if (!GameState.IsLastNight)
-        {
-            GameState.NextNight();
-            yield return new WaitForSeconds(1f);
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            yield break;
+            else
+            {
+                GameState.NextNight();
+                yield return new WaitForSeconds(1f);
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                yield break;
+            }
         }
 
         if (env) yield return StartCoroutine(env.PlayWin());
@@ -389,21 +473,25 @@ public class PhoneCallManager : MonoBehaviour
 
     void ShowResultSafely(bool win)
     {
+        ObjectiveBar.Hide();
         foreach (var m in disableDuringCall) if (m) m.enabled = false;
         foreach (var m in disableWhileSeated) if (m) m.enabled = false;
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
-        if (HUDManager.Instance != null)
-            HUDManager.Instance.ShowResult(win, score, win ? shields : 0, lastTip, new List<CallRecord>(history));
+        if (HUDManager.Instance != null && HUDManager.Instance.hudSeated)
+            HUDManager.Instance.hudSeated.SetActive(false);
+        ResultData.CaptureEnd(win, score, win ? shields : 0, lastTip, history);
         if (win) GameState.NewGame();
+        SceneManager.LoadScene(ResultData.ResultSceneName, LoadSceneMode.Single);
     }
 
     IEnumerator RingUntilAnswered()
     {
         ringing = true;
         answered = false;
+        ObjectiveBar.Set(() => Loc.T("ark.obj.answer"));
         ringAudio.Play();
 
         Quaternion startRot = phone.localRotation;
@@ -418,6 +506,7 @@ public class PhoneCallManager : MonoBehaviour
         ringing = false;
         ringAudio.Stop();
         promptText.gameObject.SetActive(false);
+        ObjectiveBar.Hide();
     }
 
     IEnumerator RunCall(int index)
@@ -434,11 +523,16 @@ public class PhoneCallManager : MonoBehaviour
         yield return StartCoroutine(MoveCamera(phoneViewPoint.position, phoneViewPoint.rotation, 0.6f));
 
         ResetButtons();
+        SetButtonLabels(index);
         callerText.text = CallerLabel(index);
         tipText.gameObject.SetActive(false);
         btnContinue.gameObject.SetActive(false);
         panelCall.SetActive(true);
         redFlags.Begin(CallText(index, "dialog", call.dialog));
+        if (index == 0 && NightFlow.Instance != null)
+            NightFlow.Instance.ShowBanner(
+                () => Loc.T("notebook.title"),
+                () => Loc.T("ark.banner.notebookBody", Notebook.Resi), 3.5f);
 
         choice = -1;
         continuePressed = false;
@@ -447,33 +541,12 @@ public class PhoneCallManager : MonoBehaviour
         choosing = false;
         redFlags.End(true);
 
-        if (index == 0 && choice == 1 && !GameState.ExpeditionDone && ExpeditionQuest.Instance != null)
-        {
-            panelCall.SetActive(false);
-            yield return StartCoroutine(MoveCamera(camPos, camRot, 0.6f));
-            foreach (var m in disableDuringCall) if (m) m.enabled = true;
-            foreach (var m in disableWhileSeated) if (m) m.enabled = true;
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-
-            yield return StartCoroutine(ExpeditionQuest.Instance.Run());
-
-            foreach (var m in disableWhileSeated) if (m) m.enabled = false;
-            foreach (var m in disableDuringCall) if (m) m.enabled = false;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            camPos = cam.transform.position;
-            camRot = cam.transform.rotation;
-            yield return StartCoroutine(MoveCamera(phoneViewPoint.position, phoneViewPoint.rotation, 0.6f));
-            panelCall.SetActive(true);
-        }
+        if (choice == 1) yield return StartCoroutine(PlayVerification(index, call));
+        else yield return StartCoroutine(ShowCallerResponse(index));
 
         bool correct = choice == 0 ? call.giveIsCorrect
                      : choice == 1 ? call.verifyIsCorrect
                      : call.closeIsCorrect;
-
-        if (choice == 1)
-            yield return StartCoroutine(PlayVerification(call));
 
         Button chosen = choice == 0 ? btnGive : choice == 1 ? btnVerify : btnClose;
         chosen.image.color = correct ? new Color(0.2f, 0.75f, 0.3f) : new Color(0.85f, 0.2f, 0.2f);
@@ -501,9 +574,8 @@ public class PhoneCallManager : MonoBehaviour
         lastTip = TipFor(index, choice, correct);
         history.Add(new CallRecord
         {
-            caller = callerText.text,
+            index = index,
             correct = correct,
-            lesson = Lesson(TipFor(index, choice, true)),
             flagsFound = redFlags.Found,
             flagsTotal = redFlags.Total
         });
@@ -520,15 +592,29 @@ public class PhoneCallManager : MonoBehaviour
         foreach (var m in disableDuringCall) if (m) m.enabled = true;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+
+        if (ExpeditionNext(index) && shields > 0)
+        {
+            foreach (var m in disableWhileSeated) if (m) m.enabled = true;
+            yield return StartCoroutine(ExpeditionQuest.Instance.Run());
+            foreach (var m in disableWhileSeated) if (m) m.enabled = false;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
     }
 
-    IEnumerator PlayVerification(CallData call)
+    bool ExpeditionNext(int index) => index == 0 && !GameState.ExpeditionDone && ExpeditionQuest.Instance != null;
+
+    IEnumerator PlayVerification(int index, CallData call)
     {
         Color normalColor = dialogText.color;
         dialogText.color = VerifyTextColor;
-        string dialing = call.verifyIsCorrect && IsLegitCaller(call)
-            ? Loc.T("verify.checkCustomer")
-            : Loc.T("verify.dialOfficial", OfficialNumber);
+
+        string dialing = CallText(index, "dial", null);
+        if (string.IsNullOrEmpty(dialing))
+            dialing = call.verifyIsCorrect && IsLegitCaller(call)
+                ? Loc.T("verify.checkCustomer")
+                : Loc.T("verify.dialOfficial", OfficialNumber);
 
         for (float t = 0f; t < VerifyDialSeconds; t += Time.deltaTime)
         {
@@ -537,7 +623,20 @@ public class PhoneCallManager : MonoBehaviour
             yield return null;
         }
 
-        dialogText.text = VerificationResult(call);
+        string result = CallText(index, "verifyResult", null);
+        dialogText.text = string.IsNullOrEmpty(result) ? VerificationResult(call) : result;
+        dialogText.color = normalColor;
+    }
+
+    IEnumerator ShowCallerResponse(int index)
+    {
+        string response = CallText(index, choice == 0 ? "respGive" : "respClose", "");
+        if (string.IsNullOrEmpty(response)) yield break;
+
+        Color normalColor = dialogText.color;
+        dialogText.color = VerifyTextColor;
+        dialogText.text = response;
+        yield return new WaitForSeconds(2f);
         dialogText.color = normalColor;
     }
 

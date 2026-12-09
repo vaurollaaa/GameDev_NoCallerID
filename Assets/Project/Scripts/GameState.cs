@@ -13,6 +13,7 @@ public static class GameState
     public static int DreamsThisNight;
     public static bool ExpeditionDone;
     public static bool WakeAtDesk;
+    public static bool ResumeNextNight;   // true = scene gameplay dimuat dari ResultScene untuk memulai malam berikutnya
     public static readonly List<CallRecord> History = new List<CallRecord>();
 
     static bool nightMarked;
@@ -20,6 +21,7 @@ public static class GameState
     static int correctAtNightStart;
     static int historyAtNightStart;
 
+    public static int NightCorrect => Correct - correctAtNightStart;
     public static bool IsLastNight => Night >= TotalNights;
     public static int CallCount => callsPerNight[Night - 1];
 
@@ -42,6 +44,7 @@ public static class GameState
         DreamsThisNight = 0;
         ExpeditionDone = false;
         WakeAtDesk = false;
+        ResumeNextNight = false;
         History.Clear();
         nightMarked = false;
     }

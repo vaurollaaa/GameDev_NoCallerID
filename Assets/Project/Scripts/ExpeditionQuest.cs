@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -6,7 +7,7 @@ using TMPro;
 
 public static class Notebook
 {
-    public const string Resi = "ID-8842-7731";
+    public const string Resi = "ARK-729104";
     public const int ResiIndex = 0;
 }
 
@@ -44,6 +45,10 @@ public class ExpeditionQuest : MonoBehaviour
     public AudioClip wrongClip;
     public AudioClip doneClip;
 
+    [Header("Tata letak panel petugas")]
+    [Tooltip("ON = tata letak diatur kode saat Play. OFF = pakai persis yang ada di scene (bebas kamu edit)")]
+    public bool layoutFromCode = true;
+
     int menuPick = -1;
     int notePick = -1;
     bool solved;
@@ -59,6 +64,7 @@ public class ExpeditionQuest : MonoBehaviour
 
     void Start()
     {
+        if (layoutFromCode) ApplyOfficerUiStyle();
         btnShow.onClick.AddListener(() => menuPick = 0);
         btnLeave.onClick.AddListener(() => menuPick = 1);
         for (int i = 0; i < noteButtons.Length; i++)
@@ -68,23 +74,116 @@ public class ExpeditionQuest : MonoBehaviour
         }
     }
 
+    [ContextMenu("Apply Officer Layout (Preview di scene)")]
+    void ApplyOfficerLayoutPreview()
+    {
+        ApplyOfficerUiStyle();
+        if (panelOfficer) panelOfficer.SetActive(true);
+        if (nameText) nameText.text = "Petugas Ekspedisi";
+        if (lineText) lineText.text = "Selamat malam. Ada yang bisa saya bantu?";
+        layoutFromCode = false;
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(this);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+#endif
+    }
+
+    void ApplyOfficerUiStyle()
+    {
+        if (!panelOfficer) return;
+
+        CanvasScaler scaler = panelOfficer.GetComponentInParent<CanvasScaler>(true);
+        if (scaler)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+        }
+
+        RectTransform panel = (RectTransform)panelOfficer.transform;
+        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 0f);
+        panel.pivot = new Vector2(0.5f, 0f);
+        panel.sizeDelta = new Vector2(1100f, 340f);
+        panel.anchoredPosition = new Vector2(0f, 60f);
+        panel.localScale = Vector3.one;
+
+        if (nameText)
+        {
+            Place(nameText.rectTransform, new Vector2(1000f, 44f), new Vector2(0f, 128f));
+            nameText.alignment = TextAlignmentOptions.MidlineLeft;
+            nameText.enableAutoSizing = false;
+            nameText.fontSize = 34f;
+            nameText.textWrappingMode = TextWrappingModes.NoWrap;
+        }
+
+        if (lineText)
+        {
+            Place(lineText.rectTransform, new Vector2(1000f, 140f), new Vector2(0f, 30f));
+            if (TMP_Settings.defaultFontAsset) lineText.font = TMP_Settings.defaultFontAsset;
+            lineText.alignment = TextAlignmentOptions.TopLeft;
+            lineText.enableAutoSizing = true;
+            lineText.fontSizeMin = 24f;
+            lineText.fontSizeMax = 32f;
+            lineText.margin = Vector4.zero;
+            lineText.textWrappingMode = TextWrappingModes.Normal;
+        }
+
+        StyleButton(btnShow, new Vector2(440f, 64f), new Vector2(-240f, -112f));
+        StyleButton(btnLeave, new Vector2(440f, 64f), new Vector2(240f, -112f));
+
+        if (panelNotebook)
+        {
+            Place((RectTransform)panelNotebook.transform, new Vector2(1000f, 230f), new Vector2(0f, -15f));
+            float step = 70f;
+            float top = (noteButtons.Length - 1) * 0.5f * step;
+            for (int i = 0; i < noteButtons.Length; i++)
+                StyleButton(noteButtons[i], new Vector2(940f, 62f), new Vector2(0f, top - i * step));
+        }
+    }
+
+    static void Place(RectTransform r, Vector2 size, Vector2 pos)
+    {
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
+        r.sizeDelta = size;
+        r.anchoredPosition = pos;
+        r.localScale = Vector3.one;
+    }
+
+    static void StyleButton(Button button, Vector2 size, Vector2 pos)
+    {
+        if (!button) return;
+        Place((RectTransform)button.transform, size, pos);
+        foreach (TMP_Text label in button.GetComponentsInChildren<TMP_Text>(true))
+        {
+            RectTransform lr = label.rectTransform;
+            lr.anchorMin = Vector2.zero;
+            lr.anchorMax = Vector2.one;
+            lr.offsetMin = new Vector2(12f, 0f);
+            lr.offsetMax = new Vector2(-12f, 0f);
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 20f;
+            label.fontSizeMax = 28f;
+            label.color = new Color(0.1f, 0.1f, 0.1f, 1f);
+        }
+    }
+
     public IEnumerator Run()
     {
         solved = false;
-        if (HUDManager.Instance != null)
-        {
-            HUDManager.Instance.ShowExplore();
-            HUDManager.Instance.ShowObjective(Loc.T("quest.stand"), 6f);
-        }
+        if (HUDManager.Instance != null) HUDManager.Instance.ShowExplore();
 
+        ObjectiveBar.Set(() => Loc.T("ark.obj.verifyTrack") + "\n" + Loc.T("ark.obj.standUp"));
         SetPrompt(Loc.T("quest.promptStand"));
+        Action refreshStandPrompt = () => { if (promptText && promptText.gameObject.activeSelf) promptText.text = Loc.T("quest.promptStand"); };
+        Loc.Changed += refreshStandPrompt;
         yield return new WaitUntil(() => Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame);
+        Loc.Changed -= refreshStandPrompt;
         SetPrompt(null);
         chair.StandUp();
 
         if (marker) marker.SetActive(true);
-        if (HUDManager.Instance != null)
-            HUDManager.Instance.ShowObjective(Loc.T("quest.goOffice"), 8f);
+        ObjectiveBar.Set(() => Loc.T("ark.obj.goOffice"));
 
         while (!solved)
         {
@@ -97,12 +196,16 @@ public class ExpeditionQuest : MonoBehaviour
 
         SetPrompt(null);
         if (marker) marker.SetActive(false);
-        if (HUDManager.Instance != null)
-            HUDManager.Instance.ShowObjective(Loc.T("quest.goBack"), 8f);
+        ObjectiveBar.Set(() => Loc.T("ark.obj.backKiosk"));
+        if (NightFlow.Instance)
+            NightFlow.Instance.ShowBanner(
+                () => Loc.T("ark.banner.doneTitle"),
+                () => Loc.T("ark.banner.doneBody"), 5f);
 
         yield return new WaitUntil(() => chair.IsSitting);
 
         GameState.ExpeditionDone = true;
+        ObjectiveBar.Hide();
         if (HUDManager.Instance != null) HUDManager.Instance.ShowSeated();
         yield return new WaitForSeconds(0.5f);
     }
@@ -131,14 +234,13 @@ public class ExpeditionQuest : MonoBehaviour
         if (marker) marker.SetActive(false);
         FaceOfficer();
 
-        SetText(btnShow, Loc.T("quest.show"));
-        SetText(btnLeave, Loc.T("quest.leave"));
-        for (int i = 0; i < noteButtons.Length; i++)
-            SetText(noteButtons[i], Loc.T("note." + i));
-        nameText.text = Loc.T("officer.name");
+        Action refreshDialogue = RefreshDialogueTexts;
+        refreshDialogue();
+        Loc.Changed += refreshDialogue;
+        ObjectiveBar.Set(() => Loc.T("ark.obj.talkOfficer"));
 
         yield return StartCoroutine(OpenPanel());
-        yield return StartCoroutine(Say(Loc.T("officer.greet"), 0.6f));
+        yield return StartCoroutine(Say(() => Loc.T("officer.greet"), 0.6f));
 
         bool leave = false;
         while (!solved && !leave)
@@ -167,18 +269,20 @@ public class ExpeditionQuest : MonoBehaviour
             if (notePick != Notebook.ResiIndex)
             {
                 if (sfx && wrongClip) sfx.PlayOneShot(wrongClip);
-                yield return StartCoroutine(Say(Loc.T("officer.wrong"), 2.2f));
+                yield return StartCoroutine(Say(() => Loc.T("officer.wrong"), 2.2f));
                 continue;
             }
 
-            yield return StartCoroutine(Say(Loc.T("officer.checking", Notebook.Resi), 1.6f));
+            yield return StartCoroutine(Say(() => Loc.T("officer.checking", Notebook.Resi), 1.6f));
             if (sfx && doneClip) sfx.PlayOneShot(doneClip);
-            yield return StartCoroutine(Say(Loc.T("officer.noResi"), 4f));
-            nameText.text = "";
-            yield return StartCoroutine(Say(Loc.T("officer.realize"), 3f));
+            yield return StartCoroutine(Say(() => Loc.T("ark.officer.notFound"), 3f));
+            yield return StartCoroutine(Say(() => Loc.T("ark.officer.noPhonePay"), 3.5f));
+            yield return StartCoroutine(Say(() => Loc.T("ark.officer.useOfficial"), 4f));
             solved = true;
         }
 
+        Loc.Changed -= refreshDialogue;
+        lineProvider = null;
         SetMenu(false);
         yield return StartCoroutine(ClosePanel());
 
@@ -188,10 +292,25 @@ public class ExpeditionQuest : MonoBehaviour
         if (!solved && marker) marker.SetActive(true);
     }
 
-    IEnumerator Say(string text, float hold)
+    Func<string> lineProvider;
+
+    IEnumerator Say(Func<string> text, float hold)
     {
-        lineText.text = text;
+        lineProvider = text;
+        lineText.text = text();
         yield return new WaitForSeconds(hold);
+    }
+
+    void RefreshDialogueTexts()
+    {
+        SetText(btnShow, Loc.T("quest.show"));
+        SetText(btnLeave, Loc.T("quest.leave"));
+        for (int i = 0; i < noteButtons.Length; i++)
+            if (Loc.Has("note." + i)) SetText(noteButtons[i], Loc.T("note." + i));
+        if (nameText) nameText.text = Loc.T("officer.name");
+        if (noteButtons.Length > Notebook.ResiIndex)
+            SetText(noteButtons[Notebook.ResiIndex], Loc.T("ark.note.tracking", Notebook.Resi));
+        if (lineProvider != null && lineText) lineText.text = lineProvider();
     }
 
     void Click()
@@ -207,7 +326,8 @@ public class ExpeditionQuest : MonoBehaviour
 
     static void SetText(Button button, string text)
     {
-        TMP_Text label = button.GetComponentInChildren<TMP_Text>();
+        if (!button) return;
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
         if (label) label.text = text;
     }
 

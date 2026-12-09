@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
-// Teks per bahasa dari Resources/Lang/<kode>.json.
-// "strings" dipakai kode lewat kunci; "scene" menerjemahkan teks bawaan scene berdasarkan teks aslinya.
-// Kunci yang tidak ada di bahasa aktif jatuh ke bahasa Indonesia, lalu ke kunci itu sendiri.
 public static class Loc
 {
     public const string Indonesian = "id";
@@ -15,38 +13,151 @@ public static class Loc
     [Serializable] class Entry { public string k; public string v; }
     [Serializable] class Table { public Entry[] strings; public Entry[] scene; }
 
-    static Dictionary<string, string> strings;
-    static Dictionary<string, string> fallback;
-    static Dictionary<string, string> scene;
+    static readonly Dictionary<string, Dictionary<string, string>> json = new Dictionary<string, Dictionary<string, string>>();
+    static readonly Dictionary<string, Dictionary<string, string>> sceneJson = new Dictionary<string, Dictionary<string, string>>();
+    static readonly HashSet<string> warned = new HashSet<string>();
     static string language;
+    static bool loaded;
 
     public static event Action Changed;
+
+    static readonly string[][] BuiltIn =
+    {
+        new[] { "lang.toggle", "BAHASA: INDONESIA", "LANGUAGE: ENGLISH" },
+        new[] { "call.unknownCaller", "NOMOR TIDAK DIKENAL", "UNKNOWN NUMBER" },
+        new[] { "prompt.cctv", "Tekan [E] untuk memeriksa CCTV", "Press [E] to check CCTV" },
+        new[] { "cctv.hint", "A / D = ganti kamera     E / Q = keluar", "A / D = switch camera     E / Q = exit" },
+        new[] { "cctv.noSignal", "SINYAL HILANG", "NO SIGNAL" },
+        new[] { "door.open", "Tekan [E] untuk membuka pintu", "Press [E] to open the door" },
+        new[] { "door.close", "Tekan [E] untuk menutup pintu", "Press [E] to close the door" },
+        new[] { "flags.hint", "Ketuk kata yang mencurigakan", "Tap the suspicious words" },
+        new[] { "flags.found", "Tanda bahaya ditemukan: {0}", "Red flags found: {0}" },
+        new[] { "flags.hit", "Tanda bahaya! +{0}", "Red flag! +{0}" },
+        new[] { "flags.miss", "Bukan tanda bahaya -{0}", "Not a red flag -{0}" },
+        new[] { "flags.summary", "Tanda bahaya: {0} dari {1} ditemukan", "Red flags: {0} of {1} found" },
+        new[] { "flags.none", "Tidak ada tanda bahaya", "No red flags" },
+        new[] { "hud.score", "Skor: {0}", "Score: {0}" },
+        new[] { "hud.shieldsLeft", "Perisai tersisa: {0}", "Shields left: {0}" },
+        new[] { "hud.win", "KAMU SELAMAT", "YOU SURVIVED" },
+        new[] { "hud.lose", "MIMPI BURUK", "NIGHTMARE" },
+        new[] { "hud.winLine", "Fajar menyingsing. Kamu aman malam ini.", "Dawn breaks. You stayed safe tonight." },
+        new[] { "hud.loseLine", "Sambungan terputus.", "The line went dead." },
+        new[] { "hud.shieldsLabel", "PERISAI", "SHIELDS" },
+        new[] { "hud.correctLabel", "BENAR", "CORRECT" },
+        new[] { "hud.scoreLabel", "SKOR", "SCORE" },
+        new[] { "hud.keyLesson", "PELAJARAN UTAMA", "KEY LESSON" },
+        new[] { "hud.remember", "INGAT", "REMEMBER" },
+        new[] { "hud.details", "RINCIAN", "DETAILS" },
+        new[] { "hud.back", "KEMBALI", "BACK" },
+        new[] { "hud.correct", "BENAR", "CORRECT" },
+        new[] { "hud.wrong", "SALAH", "WRONG" },
+        new[] { "hud.flags", "Tanda bahaya {0}/{1}", "Red flags {0}/{1}" },
+        new[] { "hud.debriefHeader", "RINCIAN PANGGILAN", "CALL DEBRIEF" },
+        new[] { "pause.title", "JEDA", "PAUSED" },
+        new[] { "pause.resume", "LANJUTKAN", "RESUME" },
+        new[] { "pause.menu", "MENU UTAMA", "MAIN MENU" },
+        new[] { "pause.volume", "Volume: {0}%", "Volume: {0}%" },
+        new[] { "quest.promptStand", "Tekan [Q] untuk berdiri", "Press [Q] to stand up" },
+        new[] { "quest.promptTalk", "Tekan [E] untuk bicara", "Press [E] to talk" },
+        new[] { "quest.show", "Tunjukkan catatan", "Show notebook" },
+        new[] { "quest.leave", "Pergi", "Leave" },
+        new[] { "officer.name", "PETUGAS EKSPEDISI", "EXPEDITION OFFICER" },
+        new[] { "officer.greet", "Selamat malam. Ada yang bisa saya bantu?", "Good evening. How can I help you?" },
+        new[] { "officer.wrong", "Maaf, itu bukan yang saya butuhkan.", "Sorry, that is not what I need." },
+        new[] { "officer.checking", "Sebentar, saya periksa nomor {0}...", "One moment, checking number {0}..." },
+        new[] { "verify.checkCustomer", "Memeriksa data pelanggan", "Checking customer records" },
+        new[] { "verify.dialOfficial", "Menghubungi nomor resmi {0}", "Dialing official number {0}" },
+        new[] { "verify.hidden", "Nomor penelepon disembunyikan. Tidak bisa diverifikasi.", "The caller's number is hidden. Cannot be verified." },
+        new[] { "verify.legit", "Terverifikasi: panggilan ini sah.", "Verified: this call is legitimate." },
+        new[] { "verify.scam", "Tidak cocok dengan data resmi. Ini penipuan.", "Does not match official records. This is a scam." },
+        new[] { "night.title", "MALAM {0}", "NIGHT {0}" },
+        new[] { "night.sub.1", "AWAL MULA", "THE BEGINNING" },
+        new[] { "night.sub.2", "ADA YANG ANEH", "SOMETHING IS WRONG" },
+        new[] { "night.sub.3", "PANGGILAN TERAKHIR", "THE FINAL CALL" },
+        new[] { "objective.caption", "TUJUAN", "OBJECTIVE" },
+        new[] { "notebook.title", "BUKU CATATAN", "NOTEBOOK" },
+        new[] { "ark.obj.enter", "Masuk ke dalam kios", "Enter the kiosk" },
+        new[] { "ark.obj.prepare", "Siapkan tempat kerjamu", "Prepare your workstation" },
+        new[] { "ark.obj.closeDoor", "Tutup pintu masuk", "Close the entrance door" },
+        new[] { "ark.obj.lightOn", "Nyalakan lampu", "Turn on the lights" },
+        new[] { "ark.obj.sit", "Duduk di mejamu", "Sit at your desk" },
+        new[] { "ark.obj.checkAll", "Periksa semua kamera CCTV", "Check all CCTV cameras" },
+        new[] { "ark.obj.check", "Periksa CCTV", "Check the CCTV" },
+        new[] { "ark.obj.lightsBack", "Hidupkan kembali lampu", "Turn the lights back on" },
+        new[] { "ark.obj.standUp", "Tekan Q untuk berdiri", "Press Q to stand up" },
+        new[] { "ark.obj.backDesk", "Kembali ke mejamu", "Return to your desk" },
+        new[] { "ark.obj.answer", "Angkat telepon", "Answer the phone" },
+        new[] { "ark.obj.verifyTrack", "Verifikasi nomor resi di kantor ekspedisi", "Verify the tracking number at the expedition office" },
+        new[] { "ark.obj.goOffice", "Pergi ke kantor ekspedisi", "Go to the expedition office" },
+        new[] { "ark.obj.talkOfficer", "Verifikasi nomor resi", "Verify the tracking number" },
+        new[] { "ark.obj.backKiosk", "Kembali ke kios", "Return to the kiosk" },
+        new[] { "ark.banner.doneTitle", "INVESTIGASI SELESAI", "INVESTIGATION COMPLETE" },
+        new[] { "ark.banner.doneBody", "Nomor resi tidak ditemukan. Penelepon kemungkinan besar penipu.", "The tracking number could not be found. The caller was likely a scammer." },
+        new[] { "ark.banner.notebookBody", "Nomor resi tersimpan: {0}", "Tracking number saved: {0}" },
+        new[] { "ark.officer.notFound", "Nomor resinya tidak ditemukan di sistem kami.", "The tracking number could not be found in our system." },
+        new[] { "ark.officer.noPhonePay", "Kami juga tidak pernah meminta pembayaran melalui telepon pribadi.", "We never ask for payment through a personal phone call." },
+        new[] { "ark.officer.useOfficial", "Kalau ada masalah pengiriman, silakan periksa melalui aplikasi atau situs resmi.", "For delivery problems, please check through the official app or website." },
+        new[] { "ark.note.tracking", "Nomor resi: {0}", "Tracking no.: {0}" },
+        new[] { "ark.clock.1", "22.00", "10:00 PM" },
+        new[] { "ark.clock.2", "23.00", "11:00 PM" },
+        new[] { "ark.clock.3", "00.00", "12:00 AM" },
+    };
+
+    static Dictionary<string, Dictionary<string, string>> builtIn;
 
     public static string Language
     {
         get { EnsureLoaded(); return language; }
     }
 
-    public static string T(string key)
-    {
-        EnsureLoaded();
-        if (strings.TryGetValue(key, out string value)) return value;
-        return fallback.TryGetValue(key, out value) ? value : key;
-    }
+    public static string T(string key) => TIn(Language, key);
 
     public static string T(string key, params object[] args) => string.Format(T(key), args);
+
+    public static string TIn(string code, string key)
+    {
+        EnsureLoaded();
+        if (Array.IndexOf(Languages, code) < 0) code = Indonesian;
+        string other = code == Indonesian ? English : Indonesian;
+
+        if (Lookup(code, key, out string value, true)) return value;
+        Warn(code, key);
+        if (Lookup(other, key, out value, true)) return value;
+        return key;
+    }
 
     public static bool Has(string key)
     {
         EnsureLoaded();
-        return strings.ContainsKey(key) || fallback.ContainsKey(key);
+        return Lookup(language, key, out _, true);
     }
 
-    // Terjemahan untuk teks yang ditulis langsung di scene, atau null bila tidak ada
+    static bool Lookup(string code, string key, out string value, bool useBuiltIn)
+    {
+        if (json.TryGetValue(code, out var map) && map.TryGetValue(key, out value)) return true;
+        if (useBuiltIn && builtIn.TryGetValue(code, out var bi) && bi.TryGetValue(key, out value)) return true;
+        value = null;
+        return false;
+    }
+
+    static void Warn(string code, string key)
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (warned.Add(code + "|" + key))
+            Debug.LogWarning($"[Loc] Kunci '{key}' tidak ada di {code}.json. Tambahkan ke \"strings\" di Resources/Lang/{code}.json");
+#endif
+    }
+
     public static string SceneText(string source)
     {
         EnsureLoaded();
-        return scene.TryGetValue(Normalize(source), out string value) ? value : null;
+        return sceneJson[language].TryGetValue(Normalize(source), out string value) ? value : null;
+    }
+
+    public static bool HasSceneText(string source)
+    {
+        EnsureLoaded();
+        return sceneJson[language].ContainsKey(Normalize(source));
     }
 
     public static void Toggle()
@@ -66,18 +177,34 @@ public static class Loc
 
     static void EnsureLoaded()
     {
-        if (strings == null) Load(PlayerPrefs.GetString(LanguageKey, Indonesian));
+        if (!loaded) Load(PlayerPrefs.GetString(LanguageKey, Indonesian));
     }
 
     static void Load(string code)
     {
         if (Array.IndexOf(Languages, code) < 0) code = Indonesian;
         language = code;
-        Table active = ReadTable(code);
-        Table backup = code == Indonesian ? active : ReadTable(Indonesian);
-        strings = ToDictionary(active.strings, false);
-        fallback = ToDictionary(backup.strings, false);
-        scene = ToDictionary(active.scene, true);
+        loaded = true;
+
+        json.Clear();
+        sceneJson.Clear();
+        foreach (string lang in Languages)
+        {
+            Table table = ReadTable(lang);
+            json[lang] = ToDictionary(table.strings, false);
+            sceneJson[lang] = ToDictionary(table.scene, true);
+        }
+
+        builtIn = new Dictionary<string, Dictionary<string, string>>
+        {
+            [Indonesian] = new Dictionary<string, string>(),
+            [English] = new Dictionary<string, string>()
+        };
+        foreach (string[] row in BuiltIn)
+        {
+            builtIn[Indonesian][row[0]] = row[1];
+            builtIn[English][row[0]] = row[2];
+        }
     }
 
     static Table ReadTable(string code)
@@ -101,7 +228,39 @@ public static class Loc
         return map;
     }
 
-    // Scene texts pad columns with spaces and tabs, so keys match on words, not spacing.
+    public static string Audit()
+    {
+        Load(PlayerPrefs.GetString(LanguageKey, Indonesian));
+        var sb = new StringBuilder();
+        sb.AppendLine("=== AUDIT BAHASA ===");
+        AuditPair(sb, "strings", json[Indonesian], json[English]);
+        AuditPair(sb, "scene", sceneJson[Indonesian], sceneJson[English]);
+
+        var missingBuiltIn = new List<string>();
+        foreach (string[] row in BuiltIn)
+        {
+            if (!json[Indonesian].ContainsKey(row[0])) missingBuiltIn.Add("id:" + row[0]);
+            if (!json[English].ContainsKey(row[0])) missingBuiltIn.Add("en:" + row[0]);
+        }
+        sb.AppendLine("\nKunci yang dipakai kode tapi belum ada di JSON (sudah ditutup tabel bawaan, sebaiknya tetap ditambahkan): "
+            + (missingBuiltIn.Count == 0 ? "tidak ada" : string.Join(", ", missingBuiltIn)));
+        return sb.ToString();
+    }
+
+    static void AuditPair(StringBuilder sb, string name, Dictionary<string, string> id, Dictionary<string, string> en)
+    {
+        var onlyId = new List<string>();
+        var onlyEn = new List<string>();
+        foreach (string k in id.Keys) if (!en.ContainsKey(k)) onlyId.Add(k);
+        foreach (string k in en.Keys) if (!id.ContainsKey(k)) onlyEn.Add(k);
+
+        sb.AppendLine($"\n[{name}] id.json = {id.Count} entri, en.json = {en.Count} entri");
+        sb.AppendLine($"Ada di id.json tapi TIDAK ada di en.json ({onlyId.Count}):");
+        foreach (string k in onlyId) sb.AppendLine("   - " + k);
+        sb.AppendLine($"Ada di en.json tapi TIDAK ada di id.json ({onlyEn.Count}):");
+        foreach (string k in onlyEn) sb.AppendLine("   - " + k);
+    }
+
     static readonly System.Text.RegularExpressions.Regex Spaces = new System.Text.RegularExpressions.Regex(@"[ \t]+");
 
     static string Normalize(string text) => Spaces.Replace((text ?? "").Replace("\r", ""), " ").Trim();

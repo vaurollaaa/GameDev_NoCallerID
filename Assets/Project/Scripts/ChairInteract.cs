@@ -24,6 +24,17 @@ public class ChairInteract : MonoBehaviour
     [Tooltip("Mulai panggilan telepon otomatis begitu pemain duduk")]
     public bool startPhoneGameOnSit = true;
 
+    [Header("Alur Malam")]
+    [Tooltip("Empty GameObject di dalam kios, dekat kursi, tempat pemain berdiri saat bangun dari kursi (hadapkan ke pintu)")]
+    public Transform standPoint;
+    [HideInInspector] public System.Func<bool> sitGate;
+
+    [Header("Berdiri di DALAM kios (dipakai saat lampu padam Night 2)")]
+    [Tooltip("Opsional. Kosong = otomatis memakai tempat pemain berdiri waktu pertama kali duduk sendiri (selalu di dalam kios)")]
+    public Transform insideStandPoint;
+    [Tooltip("Cadangan terakhir: mundur sekian meter dari kursi")]
+    public float standBackDistance = 0.9f;
+
     [Header("Audio Interaksi")]
     public AudioClip interactionSound;
     [Range(0f, 1f)] public float interactionSoundVolume = 1f;
@@ -41,6 +52,11 @@ public class ChairInteract : MonoBehaviour
     private Vector3 originalPos;
     private Quaternion originalRot;
     private Vector3 originalCamLocalPos;
+    private bool enteredByForce;
+
+    static bool hasInsideStand;
+    static Vector3 insideStandPos;
+    static float insideStandYaw;
 
     void Update()
     {
@@ -49,7 +65,7 @@ public class ChairInteract : MonoBehaviour
 
         if (!isSitting)
         {
-            bool canSit = !requireLookAt || IsLookingAtChair();
+            bool canSit = (!requireLookAt || IsLookingAtChair()) && (sitGate == null || sitGate());
 
             if (interactUI != null && interactUI.activeSelf != canSit)
                 interactUI.SetActive(canSit);
@@ -112,6 +128,7 @@ public class ChairInteract : MonoBehaviour
         playerAnimator = playerRoot.GetComponentInChildren<Animator>();
         maleCharaScript = playerRoot.GetComponentInChildren<MaleChara>();
         if (!maleCharaScript) return;
+        enteredByForce = true;
         SitDown();
     }
 
@@ -121,6 +138,13 @@ public class ChairInteract : MonoBehaviour
         PlayInteractionSound();
         originalPos = playerRoot.position;
         originalRot = playerRoot.rotation;
+
+        if (!enteredByForce)
+        {
+            hasInsideStand = true;
+            insideStandPos = originalPos;
+            insideStandYaw = originalRot.eulerAngles.y;
+        }
 
         if (interactUI != null) interactUI.SetActive(false);
         if (playerController != null) playerController.enabled = false;
@@ -147,10 +171,44 @@ public class ChairInteract : MonoBehaviour
 
     public void StandUp()
     {
+        if (standPoint)
+        {
+            StandUpAt(standPoint.position, standPoint.eulerAngles.y);
+            return;
+        }
+        if (enteredByForce)
+        {
+            StandUpInside();
+            return;
+        }
+        StandUpAt(originalPos, originalRot.eulerAngles.y);
+    }
+
+    public void StandUpInside()
+    {
+        if (insideStandPoint)
+        {
+            StandUpAt(insideStandPoint.position, insideStandPoint.eulerAngles.y);
+            return;
+        }
+        if (hasInsideStand)
+        {
+            StandUpAt(insideStandPos, insideStandYaw);
+            return;
+        }
+        Vector3 back = sitPoint ? -sitPoint.forward : -transform.forward;
+        back.y = 0f;
+        Vector3 basePos = sitPoint ? sitPoint.position : transform.position;
+        float yaw = (sitPoint ? sitPoint.eulerAngles.y : transform.eulerAngles.y) + 180f;
+        StandUpAt(basePos + back.normalized * standBackDistance, yaw);
+    }
+
+    void StandUpAt(Vector3 position, float yaw)
+    {
         isSitting = false;
         PlayInteractionSound();
-        playerRoot.position = originalPos;
-        playerRoot.rotation = Quaternion.Euler(0f, originalRot.eulerAngles.y, 0f);
+        playerRoot.position = position;
+        playerRoot.rotation = Quaternion.Euler(0f, yaw, 0f);
 
         if (maleCharaScript.cameraTransform != null)
         {
