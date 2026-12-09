@@ -124,6 +124,8 @@ public class ShieldEnvironment : MonoBehaviour
     AudioSource winAmbienceSource;
     AudioSource winStingSource;
 
+    public bool IsMusicSource(AudioSource source) => source == winAmbienceSource;
+
     void Start()
     {
         Init();

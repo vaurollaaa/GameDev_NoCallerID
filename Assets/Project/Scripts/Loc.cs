@@ -23,10 +23,14 @@ public static class Loc
 
     static readonly string[][] BuiltIn =
     {
-        new[] { "lang.toggle", "BAHASA: INDONESIA", "LANGUAGE: ENGLISH" },
+        new[] { "lang.toggle", "Bahasa: Indonesia", "Language: English" },
+        new[] { "menu.settings", "PENGATURAN", "SETTINGS" },
+        new[] { "menu.musicVolume", "Volume Musik", "Music Volume" },
+        new[] { "menu.sfxVolume", "Volume Efek", "SFX Volume" },
         new[] { "call.unknownCaller", "NOMOR TIDAK DIKENAL", "UNKNOWN NUMBER" },
         new[] { "prompt.cctv", "Tekan [E] untuk memeriksa CCTV", "Press [E] to check CCTV" },
         new[] { "cctv.hint", "A / D = ganti kamera     E / Q = keluar", "A / D = switch camera     E / Q = exit" },
+        new[] { "cctv.waitAnomaly", "Tunggu sampai anomali selesai.", "Wait for the anomaly sequence to finish." },
         new[] { "cctv.noSignal", "SINYAL HILANG", "NO SIGNAL" },
         new[] { "door.open", "Tekan [E] untuk membuka pintu", "Press [E] to open the door" },
         new[] { "door.close", "Tekan [E] untuk menutup pintu", "Press [E] to close the door" },
@@ -86,6 +90,14 @@ public static class Loc
         new[] { "ark.obj.lightsBack", "Hidupkan kembali lampu", "Turn the lights back on" },
         new[] { "ark.obj.standUp", "Tekan Q untuk berdiri", "Press Q to stand up" },
         new[] { "ark.obj.backDesk", "Kembali ke mejamu", "Return to your desk" },
+        new[] { "poster.title", "PENGINGAT KEAMANAN", "SECURITY REMINDER" },
+        new[] { "poster.brand", "ARUNIKA EXPRESS", "ARUNIKA EXPRESS" },
+        new[] { "poster.objectiveRead", "Periksa poster di dinding", "Read the poster on the wall" },
+        new[] { "poster.prompt", "E — Baca Poster", "E — Read Poster" },
+        new[] { "poster.rule1", "Jangan pernah membagikan OTP atau kode verifikasi", "Never share your OTP or verification code" },
+        new[] { "poster.rule2", "Petugas resmi tidak akan pernah meminta kata sandimu", "Official staff will never ask for your password" },
+        new[] { "poster.rule3", "Selalu verifikasi permintaan mencurigakan lewat kanal resmi", "Always verify suspicious requests through official channels" },
+        new[] { "poster.close", "TUTUP", "CLOSE" },
         new[] { "ark.obj.answer", "Angkat telepon", "Answer the phone" },
         new[] { "ark.obj.verifyTrack", "Verifikasi nomor resi di kantor ekspedisi", "Verify the tracking number at the expedition office" },
         new[] { "ark.obj.goOffice", "Pergi ke kantor ekspedisi", "Go to the expedition office" },
@@ -130,6 +142,29 @@ public static class Loc
     {
         EnsureLoaded();
         return Lookup(language, key, out _, true);
+    }
+
+    public static string TranslateValue(string source)
+    {
+        EnsureLoaded();
+        if (string.IsNullOrEmpty(source)) return null;
+
+        foreach (string sourceLanguage in Languages)
+        {
+            if (json.TryGetValue(sourceLanguage, out Dictionary<string, string> sourceMap))
+                foreach (KeyValuePair<string, string> entry in sourceMap)
+                    if (string.Equals(entry.Value, source, StringComparison.OrdinalIgnoreCase)
+                        && json[language].TryGetValue(entry.Key, out string jsonTranslated))
+                        return jsonTranslated;
+
+            if (builtIn.TryGetValue(sourceLanguage, out Dictionary<string, string> builtInMap))
+                foreach (KeyValuePair<string, string> entry in builtInMap)
+                    if (string.Equals(entry.Value, source, StringComparison.OrdinalIgnoreCase)
+                        && builtIn[language].TryGetValue(entry.Key, out string builtInTranslated))
+                        return builtInTranslated;
+        }
+
+        return null;
     }
 
     static bool Lookup(string code, string key, out string value, bool useBuiltIn)

@@ -24,6 +24,27 @@ public static class GameState
     public static int NightCorrect => Correct - correctAtNightStart;
     public static bool IsLastNight => Night >= TotalNights;
     public static int CallCount => callsPerNight[Night - 1];
+    public static int TotalCallCount
+    {
+        get
+        {
+            int total = 0;
+            foreach (int count in callsPerNight) total += count;
+            return total;
+        }
+    }
+
+    public static bool CallsCompletedThrough(int exclusiveCallIndex)
+    {
+        if (exclusiveCallIndex < 0 || History.Count < exclusiveCallIndex)
+            return false;
+
+        for (int i = 0; i < exclusiveCallIndex; i++)
+            if (History[i].index != i)
+                return false;
+
+        return true;
+    }
 
     public static int FirstCallIndex
     {

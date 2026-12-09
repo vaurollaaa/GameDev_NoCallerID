@@ -10,9 +10,6 @@ using TMPro;
 [DefaultExecutionOrder(-100)]
 public class PauseMenu : MonoBehaviour
 {
-    const string VolumeKey = "nocallerid.volume";
-    const float DefaultVolume = 0.8f;
-    const float VolumeStep = 0.1f;
     const int SortingOrder = 900;
 
     static readonly Color PanelColor = new Color(0.035f, 0.045f, 0.06f, 1f);
@@ -20,7 +17,10 @@ public class PauseMenu : MonoBehaviour
     static readonly Color AccentColor = new Color(0.62f, 0.16f, 0.2f, 1f);
 
     GameObject root;
-    TMP_Text volumeLabel;
+    TMP_Text musicVolumeLabel;
+    TMP_Text musicValueLabel;
+    TMP_Text sfxVolumeLabel;
+    TMP_Text sfxValueLabel;
     bool paused;
     bool restorePending;
     CursorLockMode savedLock;
@@ -31,7 +31,6 @@ public class PauseMenu : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
     {
-        AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey, DefaultVolume);
         SceneManager.sceneLoaded += OnSceneLoaded;
         TrySpawn(SceneManager.GetActiveScene());
     }
@@ -124,21 +123,18 @@ public class PauseMenu : MonoBehaviour
         Cursor.visible = savedVisible;
     }
 
-    void ChangeVolume(float delta)
+    void RefreshVolumeLabels()
     {
-        float volume = Mathf.Clamp01(Mathf.Round((AudioListener.volume + delta) * 10f) / 10f);
-        AudioListener.volume = volume;
-        PlayerPrefs.SetFloat(VolumeKey, volume);
-        PlayerPrefs.Save();
-        RefreshVolumeLabel();
+        if (musicVolumeLabel) musicVolumeLabel.text = Loc.T("menu.musicVolume");
+        if (musicValueLabel) musicValueLabel.text = Mathf.RoundToInt(AudioVolumeSettings.MusicVolume * 100f) + "%";
+        if (sfxVolumeLabel) sfxVolumeLabel.text = Loc.T("menu.sfxVolume");
+        if (sfxValueLabel) sfxValueLabel.text = Mathf.RoundToInt(AudioVolumeSettings.SfxVolume * 100f) + "%";
     }
-
-    void RefreshVolumeLabel() => volumeLabel.text = Loc.T("pause.volume", Mathf.RoundToInt(AudioListener.volume * 100f));
 
     void RefreshTexts()
     {
         foreach (var (text, key) in localized) if (text) text.text = Loc.T(key);
-        RefreshVolumeLabel();
+        RefreshVolumeLabels();
     }
 
     void GoToMenu()
@@ -169,26 +165,110 @@ public class PauseMenu : MonoBehaviour
         dim.raycastTarget = true;
 
         Image panel = CreateImage("Panel", canvasObject.transform, PanelColor);
-        Place((RectTransform)panel.transform, new Vector2(560f, 570f), Vector2.zero);
+        Place((RectTransform)panel.transform, new Vector2(560f, 650f), Vector2.zero);
         Outline outline = panel.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(0.42f, 0.46f, 0.52f, 0.9f);
         outline.effectDistance = new Vector2(2f, -2f);
 
         TMP_Text title = CreateText("Title", panel.transform, Loc.T("pause.title"), 60f, DisplayFont());
-        Place(title.rectTransform, new Vector2(500f, 80f), new Vector2(0f, 205f));
+        Place(title.rectTransform, new Vector2(500f, 80f), new Vector2(0f, 245f));
         localized.Add((title, "pause.title"));
 
-        CreateButton(panel.transform, "pause.resume", new Vector2(360f, 70f), new Vector2(0f, 100f), () => SetPaused(false));
+        CreateButton(panel.transform, "pause.resume", new Vector2(360f, 70f), new Vector2(0f, 150f), () => SetPaused(false));
 
-        CreateButton(panel.transform, "-", new Vector2(70f, 60f), new Vector2(-180f, 5f), () => ChangeVolume(-VolumeStep));
-        volumeLabel = CreateText("Volume", panel.transform, "", 28f, InterfaceFont());
-        Place(volumeLabel.rectTransform, new Vector2(260f, 60f), new Vector2(0f, 5f));
-        CreateButton(panel.transform, "+", new Vector2(70f, 60f), new Vector2(180f, 5f), () => ChangeVolume(VolumeStep));
-        RefreshVolumeLabel();
+        BuildVolumeSliderRow(panel.transform, "menu.musicVolume", AudioVolumeSettings.MusicVolume, 72f, AudioVolumeSettings.SetMusicVolume, true);
+        BuildVolumeSliderRow(panel.transform, "menu.sfxVolume", AudioVolumeSettings.SfxVolume, -8f, AudioVolumeSettings.SetSfxVolume, false);
 
-        CreateButton(panel.transform, "lang.toggle", new Vector2(360f, 70f), new Vector2(0f, -90f), Loc.Toggle);
-        CreateButton(panel.transform, "pause.menu", new Vector2(360f, 70f), new Vector2(0f, -185f), GoToMenu);
+        CreateButton(panel.transform, "lang.toggle", new Vector2(360f, 70f), new Vector2(0f, -150f), Loc.Toggle);
+        CreateButton(panel.transform, "pause.menu", new Vector2(360f, 70f), new Vector2(0f, -245f), GoToMenu);
         Loc.Changed += RefreshTexts;
+    }
+
+    void BuildVolumeSliderRow(Transform parent, string labelKey, float value, float y, UnityEngine.Events.UnityAction<float> onChanged, bool music)
+    {
+        TMP_Text label = CreateText(labelKey, parent, Loc.T(labelKey), 24f, InterfaceFont());
+        Place(label.rectTransform, new Vector2(390f, 32f), new Vector2(0f, y));
+        label.alignment = TextAlignmentOptions.Left;
+
+        TMP_Text percent = CreateText(labelKey + "Value", parent, Mathf.RoundToInt(value * 100f) + "%", 24f, InterfaceFont());
+        Place(percent.rectTransform, new Vector2(90f, 32f), new Vector2(210f, y));
+        percent.alignment = TextAlignmentOptions.Right;
+
+        Slider slider = CreateSlider(labelKey + "Slider", parent, new Vector2(0f, y - 38f));
+        slider.SetValueWithoutNotify(value);
+        slider.onValueChanged.AddListener(volume =>
+        {
+            onChanged(volume);
+            percent.text = Mathf.RoundToInt(volume * 100f) + "%";
+        });
+
+        if (music)
+        {
+            musicVolumeLabel = label;
+            musicValueLabel = percent;
+        }
+        else
+        {
+            sfxVolumeLabel = label;
+            sfxValueLabel = percent;
+        }
+    }
+
+    static Slider CreateSlider(string name, Transform parent, Vector2 position)
+    {
+        var sliderObject = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Slider));
+        sliderObject.transform.SetParent(parent, false);
+        RectTransform sliderRect = (RectTransform)sliderObject.transform;
+        sliderRect.anchorMin = new Vector2(0.5f, 0.5f);
+        sliderRect.anchorMax = new Vector2(0.5f, 0.5f);
+        sliderRect.sizeDelta = new Vector2(390f, 20f);
+        sliderRect.anchoredPosition = position;
+
+        Image background = sliderObject.GetComponent<Image>();
+        background.color = new Color(0.18f, 0.19f, 0.2f, 1f);
+
+        var fillArea = new GameObject("Fill Area", typeof(RectTransform));
+        fillArea.transform.SetParent(sliderObject.transform, false);
+        RectTransform fillAreaRect = (RectTransform)fillArea.transform;
+        fillAreaRect.anchorMin = Vector2.zero;
+        fillAreaRect.anchorMax = Vector2.one;
+        fillAreaRect.offsetMin = new Vector2(7f, 3f);
+        fillAreaRect.offsetMax = new Vector2(-7f, -3f);
+
+        var fillObject = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fillObject.transform.SetParent(fillArea.transform, false);
+        RectTransform fillRect = (RectTransform)fillObject.transform;
+        fillRect.anchorMin = Vector2.zero;
+        fillRect.anchorMax = Vector2.one;
+        fillRect.offsetMin = Vector2.zero;
+        fillRect.offsetMax = Vector2.zero;
+        Image fill = fillObject.GetComponent<Image>();
+        fill.color = AccentColor;
+        fill.raycastTarget = false;
+
+        var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+        handleArea.transform.SetParent(sliderObject.transform, false);
+        RectTransform handleAreaRect = (RectTransform)handleArea.transform;
+        handleAreaRect.anchorMin = Vector2.zero;
+        handleAreaRect.anchorMax = Vector2.one;
+        handleAreaRect.offsetMin = new Vector2(7f, 0f);
+        handleAreaRect.offsetMax = new Vector2(-7f, 0f);
+
+        var handleObject = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+        handleObject.transform.SetParent(handleArea.transform, false);
+        RectTransform handleRect = (RectTransform)handleObject.transform;
+        handleRect.sizeDelta = new Vector2(18f, 18f);
+        Image handle = handleObject.GetComponent<Image>();
+        handle.color = new Color32(232, 229, 219, 255);
+
+        Slider slider = sliderObject.GetComponent<Slider>();
+        slider.fillRect = fillRect;
+        slider.handleRect = handleRect;
+        slider.targetGraphic = handle;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.minValue = 0f;
+        slider.maxValue = 1f;
+        return slider;
     }
 
     static TMP_FontAsset DisplayFont() => HUDManager.Instance ? HUDManager.Instance.displayFont : null;

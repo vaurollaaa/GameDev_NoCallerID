@@ -201,6 +201,12 @@ public class CCTVSystem : MonoBehaviour
 
         if (IsOpen)
         {
+            if (NightFlow.Instance != null && !NightFlow.Instance.CanLeaveCctvFeed(CurrentFeed))
+            {
+                TickScreen();
+                return;
+            }
+
             if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) Step(1);
             else if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) Step(-1);
             else if (kb.eKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame) { Close(); return; }
@@ -277,6 +283,7 @@ public class CCTVSystem : MonoBehaviour
     public void Close()
     {
         if (!IsOpen || closing) return;
+        if (NightFlow.Instance != null && !NightFlow.Instance.CanLeaveCctvFeed(CurrentFeed)) return;
 
         closing = true;
         PlayOnce(closeSound);
@@ -366,6 +373,12 @@ public class CCTVSystem : MonoBehaviour
 
     void TickScreen()
     {
+        if (hintText)
+            hintText.text = NightFlow.Instance != null
+                && !NightFlow.Instance.CanLeaveCctvFeed(CurrentFeed)
+                ? Loc.T("cctv.waitAnomaly")
+                : Loc.T("cctv.hint");
+
         if (clock >= nextNoise)
         {
             nextNoise = clock + noiseRefresh;

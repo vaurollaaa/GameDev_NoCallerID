@@ -11,7 +11,9 @@ public class CctvAnomalyDirector : MonoBehaviour
     Coroutine routine;
     bool doorMoved;
     readonly int[] visits = new int[16];
+    readonly bool[] sequenceComplete = new bool[16];
     readonly List<GameObject> pool = new List<GameObject>();
+    int sequenceFeed = -1;
 
     public void Init(NightFlow nightFlow, CCTVSystem cctvSystem, DoorController entranceDoor)
     {
@@ -28,6 +30,7 @@ public class CctvAnomalyDirector : MonoBehaviour
             }
         }
         AddToPool(flow.windowFigure);
+        AddToPool(flow.anomalyFigure);
     }
 
     void AddToPool(GameObject g)
@@ -38,9 +41,31 @@ public class CctvAnomalyDirector : MonoBehaviour
     public void ResetNight()
     {
         System.Array.Clear(visits, 0, visits.Length);
+        System.Array.Clear(sequenceComplete, 0, sequenceComplete.Length);
         doorMoved = false;
+        sequenceFeed = -1;
         StopRoutine();
         HideActive();
+    }
+
+    public bool IsSequenceComplete(int feed)
+    {
+        if (GameState.Night < 2 || feed < 0 || feed >= sequenceComplete.Length)
+            return true;
+
+        return sequenceFeed != feed || sequenceComplete[feed];
+    }
+
+    public bool AreRequiredSequencesComplete(int feedCount)
+    {
+        if (GameState.Night < 2)
+            return true;
+
+        int count = Mathf.Min(feedCount, visits.Length);
+        for (int i = 0; i < count; i++)
+            if (visits[i] > 0 && !sequenceComplete[i])
+                return false;
+        return true;
     }
 
     public void OnFeed(int feed)
@@ -52,8 +77,24 @@ public class CctvAnomalyDirector : MonoBehaviour
         bool first = visits[idx] == 0;
         visits[idx]++;
 
-        if (GameState.Night == 2) routine = StartCoroutine(Night2(feed, first));
-        else if (GameState.Night >= 3) routine = StartCoroutine(Night3());
+        if (GameState.Night == 2 || GameState.Night >= 3)
+        {
+            sequenceFeed = idx;
+            sequenceComplete[idx] = false;
+            routine = StartCoroutine(PlaySequence(feed, first, idx));
+        }
+    }
+
+    IEnumerator PlaySequence(int feed, bool first, int idx)
+    {
+        if (GameState.Night == 2)
+            yield return StartCoroutine(Night2(feed, first));
+        else
+            yield return StartCoroutine(Night3(feed, first));
+
+        sequenceComplete[idx] = true;
+        sequenceFeed = -1;
+        routine = null;
     }
 
     public void OnClosed()
@@ -99,7 +140,7 @@ public class CctvAnomalyDirector : MonoBehaviour
                 flow.PlaySfx(flow.fallClip);
                 Show(0, 3f, 0f, true);
             }
-            yield return IdleGlitch(2.2f, 4f, 0.4f, 0.6f);
+            yield return new WaitForSeconds(1.2f);
         }
         else if (feed == 1)
         {
@@ -112,6 +153,7 @@ public class CctvAnomalyDirector : MonoBehaviour
                 cctv.SetSignalLoss(false);
                 Pulse(0.3f, 0.6f);
                 yield return new WaitForSeconds(0.5f);
+                Show(feed, 7f, 0f, false);
                 OpenDoorAjar();
             }
             else
@@ -121,8 +163,9 @@ public class CctvAnomalyDirector : MonoBehaviour
                 yield return new WaitForSeconds(0.7f);
                 cctv.SetSignalLoss(false);
                 Pulse(0.3f, 0.6f);
+                Show(feed, 2.5f, 0f, true);
             }
-            yield return IdleGlitch(3f, 5f, 0.35f, 0.5f);
+            yield return new WaitForSeconds(1.2f);
         }
         else
         {
@@ -142,25 +185,19 @@ public class CctvAnomalyDirector : MonoBehaviour
                 Pulse(0.45f, 0.85f);
                 Show(feed, 1.7f, 0f, true);
             }
-            yield return IdleGlitch(2f, 3.5f, 0.4f, 0.7f);
+            yield return new WaitForSeconds(1.2f);
         }
     }
 
-    IEnumerator Night3()
+    IEnumerator Night3(int feed, bool first)
     {
         cctv.SetSignalLoss(true);
         Pulse(0.6f, 0.9f);
-        yield return IdleGlitch(2f, 3.5f, 0.5f, 0.75f);
-    }
-
-    IEnumerator IdleGlitch(float min, float max, float duration, float strength)
-    {
-        while (cctv && cctv.IsOpen)
-        {
-            yield return new WaitForSeconds(Random.Range(min, max));
-            if (!cctv || !cctv.IsOpen) yield break;
-            cctv.Glitch(duration, strength);
-        }
+        yield return new WaitForSeconds(1.4f);
+        cctv.SetSignalLoss(false);
+        Show(feed, first ? 8f : 2.5f, 0f, !first);
+        Pulse(0.4f, 0.7f);
+        yield return new WaitForSeconds(1.5f);
     }
 
     void Pulse(float duration, float strength)
