@@ -8,6 +8,7 @@ using TMPro;
 public class MainMenu : MonoBehaviour
 {
     public GameObject panelHowTo;
+    public RectTransform logoUMN;
     public string gameSceneName = "NoCallerID";
     public string backdropSceneName = "NoCallerID";
     public Camera backdropCamera;
@@ -37,11 +38,23 @@ public class MainMenu : MonoBehaviour
             foreach (AudioListener listener in backdropCamera.GetComponents<AudioListener>())
                 listener.enabled = false;
         }
+        AnimateUMNLogo();
         nextFlicker = Time.time + Random.Range(2f, 5f);
         BuildLanguageButton();
         Loc.Changed += OnLanguageChanged;
         if (!string.IsNullOrWhiteSpace(backdropSceneName))
             StartCoroutine(LoadBackdrop());
+    }
+
+    void AnimateUMNLogo()
+    {
+        if (!logoUMN) return;
+        logoUMN.localScale = Vector3.zero;
+        iTween.ScaleTo(logoUMN.gameObject, iTween.Hash(
+            "scale", Vector3.one,
+            "time", 0.75f,
+            "easetype", iTween.EaseType.easeOutBack
+        ));
     }
 
     IEnumerator LoadBackdrop()
@@ -201,7 +214,7 @@ public class MainMenu : MonoBehaviour
         badgeRect.anchorMin = Vector2.one;
         badgeRect.anchorMax = Vector2.one;
         badgeRect.pivot = Vector2.one;
-        badgeRect.anchoredPosition = new Vector2(-72f, -54f);
+        badgeRect.anchoredPosition = new Vector2(-72f, -124f);
         badgeRect.sizeDelta = new Vector2(330f, 58f);
 
         Image background = badge.GetComponent<Image>();
@@ -231,7 +244,6 @@ public class MainMenu : MonoBehaviour
 
     void OnLanguageChanged() => refreshLanguage?.Invoke();
 
-    // Font tombol menu (bukan font judul horor) supaya label kecil tetap terbaca
     TMP_FontAsset MenuFont()
     {
         foreach (TMP_Text text in GetComponentsInChildren<TMP_Text>(true))
@@ -239,7 +251,6 @@ public class MainMenu : MonoBehaviour
         return null;
     }
 
-    // Tombol bahasa di pojok kiri atas, dibangun lewat kode supaya scene tidak berubah
     void BuildLanguageButton()
     {
         GameObject buttonObject = new GameObject("LanguageButton", typeof(RectTransform), typeof(Image), typeof(Button));

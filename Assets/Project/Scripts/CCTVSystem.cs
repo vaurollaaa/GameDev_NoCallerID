@@ -79,6 +79,8 @@ public class CCTVSystem : MonoBehaviour
     TMP_Text recText;
     TMP_Text timeText;
     TMP_Text hintText;
+    TMP_Text signalText;
+    bool signalLoss;
     AudioSource sfx;
     AudioSource loop;
 
@@ -267,6 +269,7 @@ public class CCTVSystem : MonoBehaviour
         if (staticLoop) { loop.volume = staticVolume; loop.Play(); }
 
         CurrentFeed = -1;
+        SetSignalLoss(false);
         SetFeed(0, false);
         Opened?.Invoke();
     }
@@ -295,6 +298,7 @@ public class CCTVSystem : MonoBehaviour
         IsOpen = false;
         closing = false;
         CurrentFeed = -1;
+        SetSignalLoss(false);
         Closed?.Invoke();
     }
 
@@ -302,6 +306,26 @@ public class CCTVSystem : MonoBehaviour
     {
         panelGroup.alpha = t;
         panelRect.localScale = Vector3.one * Mathf.Lerp(1.06f, 1f, t);
+    }
+
+    public void SetClock(float hours24) { clock = hours24 * 3600f; }
+
+    // Tulisan "SINYAL HILANG / NO SIGNAL" di tengah layar (kamera yang sinyalnya terganggu)
+    public void SetSignalLoss(bool on)
+    {
+        signalLoss = on;
+        if (signalText) signalText.gameObject.SetActive(on);
+    }
+
+    public void Glitch(float duration = 0.45f, float strength = 0.7f)
+    {
+        if (!IsOpen || noiseObj == null) return;
+        iTween.Stop(noiseObj);
+        iTween.ValueTo(noiseObj, iTween.Hash(
+            "from", strength, "to", staticIdle, "time", duration,
+            "easetype", iTween.EaseType.easeOutQuad,
+            "onupdate", "OnNoiseAlpha", "onupdatetarget", gameObject));
+        PlayOnce(switchSound);
     }
 
     void OnNoiseAlpha(float a)
@@ -324,6 +348,7 @@ public class CCTVSystem : MonoBehaviour
         CurrentFeed = index;
         if (feeds[index].camera) feeds[index].camera.enabled = true;
 
+        SetSignalLoss(false);
         RefreshTexts();
 
         if (withStatic)
@@ -354,6 +379,8 @@ public class CCTVSystem : MonoBehaviour
         }
 
         recText.alpha = Mathf.Repeat(clock, 1f) < 0.6f ? 1f : 0.15f;
+        if (signalLoss && signalText)
+            signalText.alpha = Mathf.Repeat(clock * 2.3f, 1f) < 0.7f ? 1f : 0.2f;
 
         TimeSpan t = TimeSpan.FromSeconds(clock);
         timeText.text = $"N{GameState.Night}  {((int)t.TotalHours) % 24:00}:{t.Minutes:00}:{t.Seconds:00}";
@@ -366,6 +393,7 @@ public class CCTVSystem : MonoBehaviour
         promptText.text = Loc.T("prompt.cctv");
         hintText.text = Loc.T("cctv.hint");
         recText.text = "[ REC ]";
+        if (signalText) signalText.text = Loc.T("cctv.noSignal");
         if (CurrentFeed >= 0 && feeds != null && CurrentFeed < feeds.Length)
         {
             CctvFeed f = feeds[CurrentFeed];
@@ -431,6 +459,12 @@ public class CCTVSystem : MonoBehaviour
         hintText = MakeText(panelObj.transform, "Hint", TextAlignmentOptions.Bottom,
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 45f), new Vector2(1000f, 70f), 32f);
         hintText.color = new Color(1f, 1f, 1f, 0.7f);
+
+        signalText = MakeText(panelObj.transform, "Signal", TextAlignmentOptions.Center,
+            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1200f, 120f), 80f);
+        signalText.color = new Color(0.95f, 0.95f, 0.95f, 1f);
+        signalText.characterSpacing = 12f;
+        signalText.gameObject.SetActive(false);
 
         promptText = MakeText(canvasObj.transform, "Prompt", TextAlignmentOptions.Center,
             new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 220f), new Vector2(800f, 80f), 40f);

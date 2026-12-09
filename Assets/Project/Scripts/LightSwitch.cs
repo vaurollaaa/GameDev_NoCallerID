@@ -26,6 +26,7 @@ public class LightSwitch : MonoBehaviour
     public float aimPadding = 0.1f;
 
     private bool isOn;
+    public bool IsOn => isOn;
     private bool hasBounds;
     private Bounds lookBounds;
     private AudioSource audioSource;

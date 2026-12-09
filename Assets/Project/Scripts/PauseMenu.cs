@@ -173,8 +173,6 @@ public class PauseMenu : MonoBehaviour
         Outline outline = panel.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(0.42f, 0.46f, 0.52f, 0.9f);
         outline.effectDistance = new Vector2(2f, -2f);
-        Image accent = CreateImage("Accent", panel.transform, AccentColor);
-        Place((RectTransform)accent.transform, new Vector2(150f, 4f), new Vector2(0f, 281f));
 
         TMP_Text title = CreateText("Title", panel.transform, Loc.T("pause.title"), 60f, DisplayFont());
         Place(title.rectTransform, new Vector2(500f, 80f), new Vector2(0f, 205f));
