@@ -3,8 +3,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Menerjemahkan teks TMP yang ditulis langsung di scene, tanpa perlu mengubah file scene.
-// Teks yang sudah diganti oleh kode dibiarkan, karena kode itu mengurus bahasanya sendiri.
 public static class SceneTextLocalizer
 {
     class Tracked
@@ -15,6 +13,7 @@ public static class SceneTextLocalizer
     }
 
     static readonly List<Tracked> tracked = new List<Tracked>();
+    static readonly HashSet<string> warned = new HashSet<string>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
@@ -38,6 +37,17 @@ public static class SceneTextLocalizer
         }
     }
 
+    public static string Localized(TMP_Text text)
+    {
+        foreach (Tracked entry in tracked)
+        {
+            if (entry.text != text) continue;
+            string translated = Loc.SceneText(entry.source) ?? Loc.TranslateValue(entry.source);
+            return translated ?? entry.source;
+        }
+        return null;
+    }
+
     static void ApplyAll()
     {
         tracked.RemoveAll(t => !t.text);
@@ -47,8 +57,39 @@ public static class SceneTextLocalizer
     static void Apply(Tracked entry)
     {
         if (string.IsNullOrEmpty(entry.source) || entry.text.text != entry.written) return;
-        string value = Loc.SceneText(entry.source) ?? entry.source;
+
+        string translated = Loc.SceneText(entry.source) ?? Loc.TranslateValue(entry.source);
+        if (translated == null) WarnMissing(entry.source);
+
+        string value = translated ?? entry.source;
         entry.text.text = value;
         entry.written = value;
+    }
+
+    static readonly string[] EnglishHints = { "the", "press", "you", "your", "and", "to", "is", "of", "for", "with", "it", "this", "that", "call", "night", "back", "start", "settings", "volume", "menu", "play", "how" };
+
+    static bool LooksEnglish(string source)
+    {
+        string[] words = source.ToLowerInvariant().Split(new[] { ' ', '\n', '\t', ',', '.', ':', ';', '!', '?', '-', '[', ']', '(', ')' }, System.StringSplitOptions.RemoveEmptyEntries);
+        int hits = 0;
+        foreach (string w in words)
+            if (System.Array.IndexOf(EnglishHints, w) >= 0) hits++;
+        return hits > 0 && hits * 3 >= words.Length;
+    }
+
+    static void WarnMissing(string source)
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        bool hasLetter = false;
+        foreach (char c in source) if (char.IsLetter(c)) { hasLetter = true; break; }
+        if (!hasLetter) return;
+
+        bool english = Loc.Language == Loc.English;
+        if (!english && !LooksEnglish(source)) return;
+
+        string tag = (english ? "en|" : "id|") + source;
+        if (warned.Add(tag))
+            Debug.LogWarning("[Loc] Teks scene belum diterjemahkan ke " + (english ? "Inggris (tambahkan ke \"scene\" di en.json)" : "Indonesia (teks scene ini berbahasa Inggris, tambahkan ke \"scene\" di id.json)") + ": \"" + source.Replace("\n", "\\n") + "\"");
+#endif
     }
 }

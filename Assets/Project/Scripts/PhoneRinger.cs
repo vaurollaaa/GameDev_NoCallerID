@@ -28,7 +28,7 @@ public class PhoneRinger : MonoBehaviour
         startPos = phone.localPosition;
         startRot = phone.localRotation;
 
-        bool inMenu = FindFirstObjectByType<MainMenu>() != null;
+        bool inMenu = FindAnyObjectByType<MainMenu>() != null;
 
         if (inMenu)
         {
