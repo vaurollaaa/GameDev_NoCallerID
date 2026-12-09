@@ -35,7 +35,6 @@
     { "k": "prompt.phone", "v": "Press [E] to answer the phone" },
     { "k": "prompt.cctv", "v": "Press [E] to open the CCTV" },
     { "k": "cctv.hint", "v": "A / D: switch camera     E / Q: exit" },
-    { "k": "cctv.waitAnomaly", "v": "Wait for the anomaly sequence to finish." },
     { "k": "call.unknownCaller", "v": "UNKNOWN NUMBER" },
     { "k": "call.correctPrefix", "v": "Correct." },
     { "k": "verify.checkCustomer", "v": "Checking the customer in Arunika's system" },

@@ -55,8 +55,6 @@ public class NightFlow : MonoBehaviour
 
     [Header("CCTV")]
     public CctvEvent[] cctvEvents;
-    [Tooltip("Model anomali CCTV. Jika kosong, dicari dari nama root model GLB yang diberikan.")]
-    public GameObject anomalyFigure;
 
     [Header("Night 2 - Lampu Padam")]
     public float blackoutDelay = 3f;
@@ -109,7 +107,6 @@ public class NightFlow : MonoBehaviour
     CctvAnomalyDirector director;
 
     public bool Busy => busy;
-    public bool CanLeaveCctvFeed(int feed) => director == null || director.IsSequenceComplete(feed);
 
     AudioSource sfx;
     bool doorOpenedSeen;
@@ -139,17 +136,6 @@ public class NightFlow : MonoBehaviour
 
         if (!cctv) cctv = FindAnyObjectByType<CCTVSystem>();
         if (!player) player = FindAnyObjectByType<MaleChara>();
-        if (!anomalyFigure)
-        {
-            Transform[] sceneTransforms = FindObjectsByType<Transform>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (Transform sceneTransform in sceneTransforms)
-            {
-                if (sceneTransform.name != "realistic_3d_horror_game_character") continue;
-                anomalyFigure = sceneTransform.gameObject;
-                break;
-            }
-        }
         if (cctv)
         {
             cctv.FeedChanged += OnFeedChanged;
@@ -309,8 +295,7 @@ public class NightFlow : MonoBehaviour
         Play(pcNotifyClip);
         int need = cctv.feeds.Length;
         int shown = -1;
-        while (seen.Count < need || cctv.IsOpen
-            || (director && !director.AreRequiredSequencesComplete(need)))
+        while (seen.Count < need || cctv.IsOpen)
         {
             if (seen.Count != shown)
             {
@@ -383,12 +368,6 @@ public class NightFlow : MonoBehaviour
             yield break;
         }
 
-        while ((cctv && cctv.IsOpen) || !RequiredCctvCheckComplete())
-        {
-            ObjectiveBar.Set(() => Loc.T("ark.obj.check"));
-            yield return null;
-        }
-
         if (fog) fog.StopFog();
         EnsureOverlay(0f);
         ObjectiveBar.Hide();
@@ -411,15 +390,6 @@ public class NightFlow : MonoBehaviour
         GameState.NextNight();
         GameState.ResumeNextNight = true;
         SceneManager.LoadScene(ResultData.ResultSceneName, LoadSceneMode.Single);
-    }
-
-    bool RequiredCctvCheckComplete()
-    {
-        if (!cctv || cctv.feeds == null || cctv.feeds.Length == 0)
-            return true;
-
-        return seen.Count >= cctv.feeds.Length
-            && (!director || director.AreRequiredSequencesComplete(cctv.feeds.Length));
     }
 
     IEnumerator TitleCard(int night)
@@ -549,7 +519,6 @@ public class NightFlow : MonoBehaviour
 
     void HideAllFigures()
     {
-        if (anomalyFigure) anomalyFigure.SetActive(false);
         if (cctvEvents == null) return;
         foreach (CctvEvent e in cctvEvents)
         {
