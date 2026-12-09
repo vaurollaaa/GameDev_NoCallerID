@@ -35,7 +35,6 @@
     { "k": "prompt.phone", "v": "Tekan [E] untuk mengangkat telepon" },
     { "k": "prompt.cctv", "v": "Tekan [E] untuk membuka CCTV" },
     { "k": "cctv.hint", "v": "A / D: ganti kamera     E / Q: keluar" },
-    { "k": "cctv.waitAnomaly", "v": "Tunggu sampai anomali selesai." },
     { "k": "call.unknownCaller", "v": "NOMOR TIDAK DIKENAL" },
     { "k": "call.correctPrefix", "v": "Tepat." },
     { "k": "verify.checkCustomer", "v": "Mengecek data nasabah di sistem Arunika" },

@@ -30,7 +30,6 @@ public static class Loc
         new[] { "call.unknownCaller", "NOMOR TIDAK DIKENAL", "UNKNOWN NUMBER" },
         new[] { "prompt.cctv", "Tekan [E] untuk memeriksa CCTV", "Press [E] to check CCTV" },
         new[] { "cctv.hint", "A / D = ganti kamera     E / Q = keluar", "A / D = switch camera     E / Q = exit" },
-        new[] { "cctv.waitAnomaly", "Tunggu sampai anomali selesai.", "Wait for the anomaly sequence to finish." },
         new[] { "cctv.noSignal", "SINYAL HILANG", "NO SIGNAL" },
         new[] { "door.open", "Tekan [E] untuk membuka pintu", "Press [E] to open the door" },
         new[] { "door.close", "Tekan [E] untuk menutup pintu", "Press [E] to close the door" },
