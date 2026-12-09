@@ -44,7 +44,7 @@ public class HUDManager : MonoBehaviour
     public string menuSceneName = "MainMenu";
 
     static readonly Vector2 ResultCardSize = new Vector2(1040f, 800f);
-    static readonly Color Accent = new Color(0.62f, 0.16f, 0.2f, 1f);
+    static readonly Color Accent = new Color32(58, 68, 80, 255);
     static readonly Color WinColor = new Color(0.86f, 0.77f, 0.57f, 1f);
     static readonly Color LoseColor = new Color(0.82f, 0.28f, 0.31f, 1f);
     static readonly Color Ivory = new Color(0.93f, 0.91f, 0.86f, 1f);
@@ -86,7 +86,6 @@ public class HUDManager : MonoBehaviour
 
     void Start()
     {
-        ShowObjective(Loc.T("hud.objective.enter"), 6f);
         Loc.Changed += RefreshLanguage;
     }
 
@@ -102,6 +101,8 @@ public class HUDManager : MonoBehaviour
     {
         Instance = this;
         Time.timeScale = 1f;
+        // Font Another Danger hanya untuk judul Main Menu
+        if (TMP_Settings.defaultFontAsset) displayFont = TMP_Settings.defaultFontAsset;
         ApplyTypography();
         BuildResultFrame();
         ShowExplore();
@@ -161,10 +162,6 @@ public class HUDManager : MonoBehaviour
 
         float hx = ResultCardSize.x * 0.5f - 8f;
         float hy = ResultCardSize.y * 0.5f - 8f;
-        AddCornerBars(card.transform, "TopLeft", Accent, new Vector2(-hx, hy), new Vector2(70f, 3f), new Vector2(3f, 70f));
-        AddCornerBars(card.transform, "TopRight", Accent, new Vector2(hx, hy), new Vector2(70f, 3f), new Vector2(3f, 70f), true);
-        AddCornerBars(card.transform, "BottomLeft", Accent, new Vector2(-hx, -hy), new Vector2(70f, 3f), new Vector2(3f, 70f), false, true);
-        AddCornerBars(card.transform, "BottomRight", Accent, new Vector2(hx, -hy), new Vector2(70f, 3f), new Vector2(3f, 70f), true, true);
 
         BuildResultContent();
     }
@@ -486,8 +483,8 @@ public class HUDManager : MonoBehaviour
         hudExplore.SetActive(false);
         hudSeated.SetActive(true);
         panelResult.SetActive(false);
-        SetScore(0);
-        SetShields(3);
+        SetScore(GameState.Score);
+        SetShields(GameState.Shield);
     }
 
     // ---------- Isi HUD ----------
@@ -539,8 +536,7 @@ public class HUDManager : MonoBehaviour
 
     public void ShowObjective(string text, float duration = 5f)
     {
-        if (objectiveRoutine != null) StopCoroutine(objectiveRoutine);
-        objectiveRoutine = StartCoroutine(ObjectiveRoutine(text, duration));
+        ObjectiveBar.Set(text);
     }
 
     IEnumerator ObjectiveRoutine(string text, float duration)
@@ -556,6 +552,7 @@ public class HUDManager : MonoBehaviour
     // =====================================================================
     public void ShowResult(bool win, int score, int shields, string tip, IReadOnlyList<CallRecord> history = null)
     {
+        ObjectiveBar.Hide();
         hudSeated.SetActive(false);
         panelResult.SetActive(true);
 

@@ -3,12 +3,12 @@ using UnityEngine;
 public class SilhouetteIdle : MonoBehaviour
 {
     [Header("Goyang badan")]
-    public float swayAngle = 2.5f;      // derajat kiri-kanan
+    public float swayAngle = 2.5f;
     public float swaySpeed = 0.6f;
-    public float breathAmount = 0.01f;  // naik-turun napas (meter)
+    public float breathAmount = 0.01f;
 
     [Header("Kepala")]
-    public float headTilt = 12f;        // derajat miring kepala
+    public float headTilt = 12f;
     public float headSpeed = 0.35f;
 
     [Header("Gerak kaget (twitch)")]
@@ -24,10 +24,15 @@ public class SilhouetteIdle : MonoBehaviour
     float twitchT = 1f;
     float twitchDir = 1f;
 
-    void Start()
+    void OnEnable()
     {
         startPos = transform.localPosition;
         startRot = transform.localRotation;
+        nextTwitch = Time.time + Random.Range(twitchMinDelay, twitchMaxDelay);
+    }
+
+    void Start()
+    {
 
         anim = GetComponentInChildren<Animator>();
         if (anim != null && anim.isHuman)
@@ -40,16 +45,13 @@ public class SilhouetteIdle : MonoBehaviour
     {
         float t = Time.time;
 
-        // goyang pelan seperti tidak seimbang
         float sway = Mathf.Sin(t * swaySpeed) * swayAngle
                    + Mathf.Sin(t * swaySpeed * 2.3f) * swayAngle * 0.3f;
         transform.localRotation = startRot * Quaternion.Euler(0f, 0f, sway);
 
-        // napas
         transform.localPosition = startPos +
             new Vector3(0f, Mathf.Sin(t * 1.2f) * breathAmount, 0f);
 
-        // twitch mendadak, lalu kembali pelan
         if (Time.time >= nextTwitch)
         {
             twitchT = 0f;
