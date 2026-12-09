@@ -55,6 +55,8 @@ public class NightFlow : MonoBehaviour
 
     [Header("CCTV")]
     public CctvEvent[] cctvEvents;
+    [Tooltip("Model anomali CCTV. Jika kosong, dicari dari nama root model GLB yang diberikan.")]
+    public GameObject anomalyFigure;
 
     [Header("Night 2 - Lampu Padam")]
     public float blackoutDelay = 3f;
@@ -62,6 +64,9 @@ public class NightFlow : MonoBehaviour
     public GameObject windowFigure;
     [Tooltip("Titik di luar jendela (Empty GameObject). Sosok dipindah ke sini otomatis")]
     public Transform windowFigurePoint;
+
+    [Header("Kabut")]
+    public FogController fog;
 
     [Header("Audio (opsional)")]
     public AudioClip nightStartClip;
@@ -104,6 +109,7 @@ public class NightFlow : MonoBehaviour
     CctvAnomalyDirector director;
 
     public bool Busy => busy;
+    public bool CanLeaveCctvFeed(int feed) => director == null || director.IsSequenceComplete(feed);
 
     AudioSource sfx;
     bool doorOpenedSeen;
@@ -133,6 +139,17 @@ public class NightFlow : MonoBehaviour
 
         if (!cctv) cctv = FindAnyObjectByType<CCTVSystem>();
         if (!player) player = FindAnyObjectByType<MaleChara>();
+        if (!anomalyFigure)
+        {
+            Transform[] sceneTransforms = FindObjectsByType<Transform>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (Transform sceneTransform in sceneTransforms)
+            {
+                if (sceneTransform.name != "realistic_3d_horror_game_character") continue;
+                anomalyFigure = sceneTransform.gameObject;
+                break;
+            }
+        }
         if (cctv)
         {
             cctv.FeedChanged += OnFeedChanged;
@@ -145,7 +162,6 @@ public class NightFlow : MonoBehaviour
 
         director = gameObject.AddComponent<CctvAnomalyDirector>();
         director.Init(this, cctv, entranceDoor);
-        DustParticles.Create(player ? player.cameraTransform : null);
 
         if (GameState.WakeAtDesk) return;
 
@@ -268,8 +284,20 @@ public class NightFlow : MonoBehaviour
         ResetCctvTracking();
         if (cctv) cctv.SetClock(nightClockHour[Mathf.Clamp(night - 1, 0, nightClockHour.Length - 1)]);
 
+        if (night == 3 && fog) fog.StartFog();
+
         if (night == 2) yield return StartCoroutine(Night2Blackout());
-        else yield return StartCoroutine(CctvCheck(night == 1 ? "ark.obj.checkAll" : "ark.obj.check"));
+        else
+        {
+            yield return StartCoroutine(CctvCheck(night == 1 ? "ark.obj.checkAll" : "ark.obj.check"));
+            if (night == 3)
+            {
+                PosterQuest posterQuest = GetComponent<PosterQuest>();
+                if (!posterQuest)
+                    posterQuest = gameObject.AddComponent<PosterQuest>();
+                yield return StartCoroutine(posterQuest.Run(player, chair));
+            }
+        }
 
         ObjectiveBar.Hide();
     }
@@ -281,7 +309,8 @@ public class NightFlow : MonoBehaviour
         Play(pcNotifyClip);
         int need = cctv.feeds.Length;
         int shown = -1;
-        while (seen.Count < need || cctv.IsOpen)
+        while (seen.Count < need || cctv.IsOpen
+            || (director && !director.AreRequiredSequencesComplete(need)))
         {
             if (seen.Count != shown)
             {
@@ -300,6 +329,7 @@ public class NightFlow : MonoBehaviour
         yield return new WaitForSeconds(blackoutDelay);
 
         if (ceilingSwitch) ceilingSwitch.SetOn(false);
+        if (fog) fog.StartFog();
         Play(blackoutClip);
         yield return new WaitForSeconds(0.9f);
         Play(fallClip);
@@ -317,6 +347,7 @@ public class NightFlow : MonoBehaviour
         ObjectiveBar.Set(() => Loc.T("ark.obj.lightsBack"));
 
         yield return new WaitUntil(() => ceilingSwitch == null || ceilingSwitch.IsOn);
+        if (fog) fog.StopFog();
 
         yield return new WaitForSeconds(0.4f);
         if (windowFigure)
@@ -339,6 +370,26 @@ public class NightFlow : MonoBehaviour
 
     public IEnumerator NightTransition(int finishedNight)
     {
+        if (finishedNight != GameState.Night)
+        {
+            Debug.LogError($"NightFlow cannot transition from night {finishedNight}; current night is {GameState.Night}.");
+            yield break;
+        }
+
+        int requiredCalls = GameState.FirstCallIndex + GameState.CallCount;
+        if (!GameState.CallsCompletedThrough(requiredCalls))
+        {
+            Debug.LogError($"NightFlow cannot leave night {finishedNight} before all {GameState.CallCount} calls are recorded.");
+            yield break;
+        }
+
+        while ((cctv && cctv.IsOpen) || !RequiredCctvCheckComplete())
+        {
+            ObjectiveBar.Set(() => Loc.T("ark.obj.check"));
+            yield return null;
+        }
+
+        if (fog) fog.StopFog();
         EnsureOverlay(0f);
         ObjectiveBar.Hide();
 
@@ -360,6 +411,15 @@ public class NightFlow : MonoBehaviour
         GameState.NextNight();
         GameState.ResumeNextNight = true;
         SceneManager.LoadScene(ResultData.ResultSceneName, LoadSceneMode.Single);
+    }
+
+    bool RequiredCctvCheckComplete()
+    {
+        if (!cctv || cctv.feeds == null || cctv.feeds.Length == 0)
+            return true;
+
+        return seen.Count >= cctv.feeds.Length
+            && (!director || director.AreRequiredSequencesComplete(cctv.feeds.Length));
     }
 
     IEnumerator TitleCard(int night)
@@ -489,6 +549,7 @@ public class NightFlow : MonoBehaviour
 
     void HideAllFigures()
     {
+        if (anomalyFigure) anomalyFigure.SetActive(false);
         if (cctvEvents == null) return;
         foreach (CctvEvent e in cctvEvents)
         {

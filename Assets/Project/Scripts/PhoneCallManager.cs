@@ -111,8 +111,14 @@ public class PhoneCallManager : MonoBehaviour
     {
         if (allCallsAreScams && calls != null)
         {
-            foreach (CallData c in calls)
+            for (int i = 0; i < calls.Length; i++)
             {
+                CallData c = calls[i];
+                if (c == null)
+                {
+                    Debug.LogError($"PhoneCallManager: call entry {i} is not configured.", this);
+                    continue;
+                }
                 c.giveIsCorrect = false;
                 c.verifyIsCorrect = true;
                 c.closeIsCorrect = true;
@@ -370,6 +376,9 @@ public class PhoneCallManager : MonoBehaviour
 
     public void BeginGame()
     {
+        if (callsEnabled && !ValidateCallConfiguration())
+            return;
+
         StopAllCoroutines();
         foreach (var m in disableWhileSeated) if (m) m.enabled = false;
         GameState.MarkNightStartOnce();
@@ -417,6 +426,9 @@ public class PhoneCallManager : MonoBehaviour
 
     IEnumerator GameLoop()
     {
+        if (!ValidateCallConfiguration())
+            yield break;
+
         while (true)
         {
 
@@ -427,7 +439,13 @@ public class PhoneCallManager : MonoBehaviour
                 yield return StartCoroutine(NightFlow.Instance.PreCallSequence(GameState.Night));
 
             int first = GameState.FirstCallIndex;
-            int last = Mathf.Min(first + GameState.CallCount, calls.Length);
+            int last = first + GameState.CallCount;
+            if (last > calls.Length)
+            {
+                Debug.LogError($"PhoneCallManager: night {GameState.Night} requires calls {first + 1}-{last}, but only {calls.Length} are configured.", this);
+                yield break;
+            }
+
             for (int i = first; i < last; i++)
             {
                 yield return new WaitForSeconds(i == first ? firstCallDelay : betweenCallDelay);
@@ -450,6 +468,12 @@ public class PhoneCallManager : MonoBehaviour
                 }
             }
 
+            if (!GameState.CallsCompletedThrough(last))
+            {
+                Debug.LogError($"PhoneCallManager: night {GameState.Night} ended without recording every required call.", this);
+                yield break;
+            }
+
             if (GameState.IsLastNight) break;
 
             EnsureSeatedAtDesk();
@@ -469,6 +493,25 @@ public class PhoneCallManager : MonoBehaviour
 
         if (env) yield return StartCoroutine(env.PlayWin());
         ShowResultSafely(true);
+    }
+
+    bool ValidateCallConfiguration()
+    {
+        int required = GameState.TotalCallCount;
+        if (calls == null || calls.Length < required)
+        {
+            Debug.LogError($"PhoneCallManager requires {required} configured calls for the full game; found {(calls == null ? 0 : calls.Length)}.", this);
+            return false;
+        }
+
+        for (int i = 0; i < required; i++)
+        {
+            if (calls[i] != null) continue;
+            Debug.LogError($"PhoneCallManager: call entry {i} is not configured.", this);
+            return false;
+        }
+
+        return true;
     }
 
     void ShowResultSafely(bool win)

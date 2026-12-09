@@ -1,6 +1,9 @@
 {
   "strings": [
-    { "k": "lang.toggle", "v": "BAHASA: INDONESIA" },
+    { "k": "lang.toggle", "v": "Bahasa: Indonesia" },
+    { "k": "menu.settings", "v": "PENGATURAN" },
+    { "k": "menu.musicVolume", "v": "Volume Musik" },
+    { "k": "menu.sfxVolume", "v": "Volume Efek" },
     { "k": "menu.shieldBadge", "v": "PERISAI TERSISA   2 / 3" },
     { "k": "hud.objective.enter", "v": "Masuk ke kios." },
     { "k": "hud.score", "v": "Skor: {0}" },
@@ -32,6 +35,7 @@
     { "k": "prompt.phone", "v": "Tekan [E] untuk mengangkat telepon" },
     { "k": "prompt.cctv", "v": "Tekan [E] untuk membuka CCTV" },
     { "k": "cctv.hint", "v": "A / D: ganti kamera     E / Q: keluar" },
+    { "k": "cctv.waitAnomaly", "v": "Tunggu sampai anomali selesai." },
     { "k": "call.unknownCaller", "v": "NOMOR TIDAK DIKENAL" },
     { "k": "call.correctPrefix", "v": "Tepat." },
     { "k": "verify.checkCustomer", "v": "Mengecek data nasabah di sistem Arunika" },

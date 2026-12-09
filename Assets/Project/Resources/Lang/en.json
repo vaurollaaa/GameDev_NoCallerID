@@ -1,6 +1,9 @@
 {
   "strings": [
-    { "k": "lang.toggle", "v": "LANGUAGE: ENGLISH" },
+    { "k": "lang.toggle", "v": "Language: English" },
+    { "k": "menu.settings", "v": "SETTINGS" },
+    { "k": "menu.musicVolume", "v": "Music Volume" },
+    { "k": "menu.sfxVolume", "v": "SFX Volume" },
     { "k": "menu.shieldBadge", "v": "SHIELDS LEFT   2 / 3" },
     { "k": "hud.objective.enter", "v": "Enter the kiosk." },
     { "k": "hud.score", "v": "Score: {0}" },
@@ -32,6 +35,7 @@
     { "k": "prompt.phone", "v": "Press [E] to answer the phone" },
     { "k": "prompt.cctv", "v": "Press [E] to open the CCTV" },
     { "k": "cctv.hint", "v": "A / D: switch camera     E / Q: exit" },
+    { "k": "cctv.waitAnomaly", "v": "Wait for the anomaly sequence to finish." },
     { "k": "call.unknownCaller", "v": "UNKNOWN NUMBER" },
     { "k": "call.correctPrefix", "v": "Correct." },
     { "k": "verify.checkCustomer", "v": "Checking the customer in Arunika's system" },

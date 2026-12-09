@@ -42,7 +42,7 @@ public static class SceneTextLocalizer
         foreach (Tracked entry in tracked)
         {
             if (entry.text != text) continue;
-            string translated = Loc.SceneText(entry.source);
+            string translated = Loc.SceneText(entry.source) ?? Loc.TranslateValue(entry.source);
             return translated ?? entry.source;
         }
         return null;
@@ -58,7 +58,7 @@ public static class SceneTextLocalizer
     {
         if (string.IsNullOrEmpty(entry.source) || entry.text.text != entry.written) return;
 
-        string translated = Loc.SceneText(entry.source);
+        string translated = Loc.SceneText(entry.source) ?? Loc.TranslateValue(entry.source);
         if (translated == null) WarnMissing(entry.source);
 
         string value = translated ?? entry.source;
