@@ -8,7 +8,7 @@ public class DoorInteract : MonoBehaviour
     public TMP_Text promptText;
     public float interactDistance = 2.5f;
     public float closeDistance = 2.5f;
-    public bool debug = true;
+    public bool debug;
 
     DoorController currentDoor;
     DoorController[] doors;
