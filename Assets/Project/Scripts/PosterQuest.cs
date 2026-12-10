@@ -8,14 +8,14 @@ using UnityEngine.UI;
 
 public class PosterQuest : MonoBehaviour
 {
-    const string BoardName = "notice_board_-_low_poly";
+    const string BookshelfName = "bookshelf_with_hourglass";
     const float ReadDistance = 3f;
     const float ReadAngle = 38f;
 
     MaleChara player;
     ChairInteract chair;
     PhoneCallManager phone;
-    Transform board;
+    Transform posterSurface;
     Transform poster;
     TMP_Text promptText;
     TMP_Text titleText;
@@ -30,6 +30,14 @@ public class PosterQuest : MonoBehaviour
     bool closeRequested;
     bool playerWasEnabled;
     bool chairWasEnabled;
+
+    public bool Finished { get; private set; }
+    string corrupted;
+    public void Corrupt(string msg)
+    {
+        corrupted = msg;
+        if (titleText) titleText.text = msg;
+    }
 
     void OnEnable()
     {
@@ -97,22 +105,25 @@ public class PosterQuest : MonoBehaviour
         promptObject.SetActive(false);
         if (phone)
             phone.SetWalking(false);
+        Finished = true;
         ObjectiveBar.Hide();
     }
 
     bool CreateWorldPoster()
     {
-        GameObject boardObject = GameObject.Find(BoardName);
-        if (!boardObject)
+        GameObject bookshelf = GameObject.Find(BookshelfName);
+        if (!bookshelf)
+            bookshelf = GameObject.Find("bookshelf");
+        if (!bookshelf)
         {
-            Debug.LogError($"PosterQuest could not find the in-kiosk board '{BoardName}'.");
+            Debug.LogError($"PosterQuest could not find the in-kiosk bookshelf '{BookshelfName}'.");
             return false;
         }
 
-        Renderer[] renderers = boardObject.GetComponentsInChildren<Renderer>(true);
+        Renderer[] renderers = bookshelf.GetComponentsInChildren<Renderer>(true);
         if (renderers.Length == 0)
         {
-            Debug.LogError($"PosterQuest found '{BoardName}' but it has no renderers.");
+            Debug.LogError($"PosterQuest found '{BookshelfName}' but it has no renderers.");
             return false;
         }
 
@@ -120,28 +131,32 @@ public class PosterQuest : MonoBehaviour
         for (int i = 1; i < renderers.Length; i++)
             bounds.Encapsulate(renderers[i].bounds);
 
-        board = boardObject.transform;
-        Vector3 normal = board.forward;
-        Vector3 playerPosition = player && player.cameraTransform
-            ? player.cameraTransform.position
-            : bounds.center + normal;
-        if (Vector3.Dot(normal, playerPosition - bounds.center) < 0f)
-            normal = -normal;
+        posterSurface = bookshelf.transform;
+        Vector3 towardPlayer = player.cameraTransform.position - bounds.center;
+        towardPlayer.y = 0f;
+        if (towardPlayer.sqrMagnitude < 0.01f)
+            towardPlayer = -posterSurface.forward;
+        towardPlayer.Normalize();
 
-        Vector3 up = Vector3.ProjectOnPlane(board.up, normal);
-        if (up.sqrMagnitude < 0.01f)
-            up = Vector3.ProjectOnPlane(Vector3.up, normal);
-        up.Normalize();
-        Quaternion rotation = Quaternion.LookRotation(normal, up);
-        Vector3 right = rotation * Vector3.right;
-        float boardWidth = ProjectedExtent(bounds, right);
-        float width = Mathf.Clamp(boardWidth * 0.38f, 0.42f, 0.62f);
-        float height = Mathf.Clamp(ProjectedExtent(bounds, up) * 0.58f, 0.5f, 0.76f);
+        Vector3 normal = towardPlayer;
+        Vector3 right = Vector3.Cross(Vector3.up, towardPlayer).normalized;
+        const float width = 0.48f;
+        const float height = 0.72f;
+        float surfaceHalfWidth = ProjectedExtent(bounds, right) * 0.5f;
+        float surfaceHalfDepth = ProjectedExtent(bounds, normal) * 0.5f;
+        float posterY = Mathf.Clamp(
+            player.cameraTransform.position.y,
+            bounds.min.y + height * 0.55f,
+            bounds.max.y - height * 0.55f);
+        Quaternion rotation = Quaternion.LookRotation(normal, Vector3.up);
 
         GameObject posterObject = new GameObject("SecurityReminderPoster");
         poster = posterObject.transform;
-        float sideOffset = boardWidth * 0.5f + width * 0.5f + 0.12f;
-        poster.SetPositionAndRotation(bounds.center + normal * 0.04f + right * sideOffset, rotation);
+        Vector3 posterPosition = bounds.center;
+        posterPosition.y = posterY;
+        posterPosition += right * (surfaceHalfWidth + width * 0.5f + 0.12f);
+        posterPosition += normal * (surfaceHalfDepth + 0.05f);
+        poster.SetPositionAndRotation(posterPosition, rotation);
 
         BoxCollider posterCollider = posterObject.AddComponent<BoxCollider>();
         posterCollider.size = new Vector3(width, height, 0.08f);
@@ -171,8 +186,8 @@ public class PosterQuest : MonoBehaviour
         canvasObject.transform.localPosition = new Vector3(0f, 0f, 0.045f);
 
         RectTransform canvasRect = canvasObject.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(640f, 420f);
-        canvasRect.localScale = new Vector3(width / 640f, height / 420f, width / 640f);
+        canvasRect.sizeDelta = new Vector2(640f, 960f);
+        canvasRect.localScale = new Vector3(width / 640f, height / 960f, width / 640f);
 
         Canvas canvas = canvasObject.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
@@ -311,7 +326,7 @@ public class PosterQuest : MonoBehaviour
 
     void RefreshTexts()
     {
-        if (titleText) titleText.text = Loc.T("poster.title");
+        if (titleText) titleText.text = corrupted != null ? corrupted : Loc.T("poster.title");
         if (brandText) brandText.text = Loc.T("poster.brand");
         if (iconText && iconText.text != "!") iconText.text = "!";
         if (promptText) promptText.text = Loc.T("poster.prompt");
@@ -328,7 +343,7 @@ public class PosterQuest : MonoBehaviour
 
     bool CanReadPoster()
     {
-        if (!player || !player.cameraTransform || !poster || !board)
+        if (!player || !player.cameraTransform || !poster || !posterSurface)
             return false;
 
         Transform cameraTransform = player.cameraTransform;
@@ -347,7 +362,7 @@ public class PosterQuest : MonoBehaviour
         foreach (RaycastHit hit in hits)
         {
             Transform hitTransform = hit.collider.transform;
-            if (hitTransform == poster || hitTransform.IsChildOf(poster) || hitTransform.IsChildOf(board))
+            if (hitTransform == poster || hitTransform.IsChildOf(poster) || hitTransform.IsChildOf(posterSurface))
                 return true;
         }
 

@@ -461,6 +461,8 @@ public class PhoneCallManager : MonoBehaviour
                 if (shields <= 0)
                 {
                     if (env) yield return StartCoroutine(env.PlayLose());
+                    if (GameState.Night == 3 && NightFlow.Instance != null)
+                        yield return StartCoroutine(NightFlow.Instance.PlayFinalEnding());
                     ShowResultSafely(false);
                     if (GameState.Night == 1) GameState.ExpeditionDone = false;
                     GameState.RegisterDream();
@@ -492,6 +494,8 @@ public class PhoneCallManager : MonoBehaviour
         }
 
         if (env) yield return StartCoroutine(env.PlayWin());
+        if (GameState.Night == 3 && NightFlow.Instance != null)
+            yield return StartCoroutine(NightFlow.Instance.PlayFinalEnding());
         ShowResultSafely(true);
     }
 

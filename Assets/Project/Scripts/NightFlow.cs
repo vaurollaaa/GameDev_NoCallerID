@@ -6,28 +6,6 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 
-[System.Serializable]
-public class CctvEvent
-{
-    [Tooltip("Malam berapa event ini aktif (1-3)")]
-    public int night = 1;
-    [Tooltip("0 = Camera 01, 1 = Camera 02, 2 = Camera 03")]
-    public int feed;
-    [Tooltip("Sosok yang muncul saat kamera ini dibuka PERTAMA kali di malam itu (boleh kosong)")]
-    public GameObject figureFirst;
-    [Tooltip("Jarak sosok dari kamera (meter). Posisi diatur otomatis tepat di depan kamera")]
-    public float distanceFirst = 9f;
-    [Tooltip("Sosok saat kamera dibuka lagi (kosongkan kalau sosok harus hilang)")]
-    public GameObject figureRevisit;
-    public float distanceRevisit = 3.5f;
-    [Tooltip("Geser sosok ke kanan(+)/kiri(-) dari tengah layar kamera (meter)")]
-    public float sideOffset = 0f;
-    [Tooltip("Layar CCTV glitch setiap kali kamera ini dibuka")]
-    public bool glitchOnView;
-    [Tooltip("Layar CCTV glitch sesekali selama kamera ini ditonton")]
-    public bool periodicGlitch;
-}
-
 public class NightFlow : MonoBehaviour
 {
     public static NightFlow Instance;
@@ -37,9 +15,26 @@ public class NightFlow : MonoBehaviour
     public ChairInteract chair;
     public DoorController entranceDoor;
     public LightSwitch ceilingSwitch;
-    [Tooltip("Collider (Is Trigger) yang menutupi seluruh lantai dalam kios, dari lantai sampai plafon")]
-    public Collider insideZone;
     public CCTVSystem cctv;
+
+    [Header("Debug (hapus sebelum kumpul)")]
+    public int debugStartNight = 0;
+
+    [Header("Anomali CCTV")]
+    public GameObject entityCctv;
+    [HideInInspector] public GameObject entityCctvPrefab;
+    public float night2DistanceFirst = 18f;
+    public float night2DistanceRevisit = 13f;
+    public float night3DistanceFirst = 18f;
+    public float night3DistanceRevisit = 9f;
+    public float night3DistanceClose = 3.5f;
+
+    [Header("Posisi Manual Anomali (kosong = pakai jarak otomatis)")]
+    public Transform night2SpotFirst;
+    public Transform night2SpotRevisit;
+    public Transform night3SpotFirst;
+    public Transform night3SpotRevisit;
+    public Transform night3SpotClose;
 
     [Header("Font (kosong = ikut HUDManager)")]
     public TMP_FontAsset titleFont;
@@ -53,18 +48,14 @@ public class NightFlow : MonoBehaviour
     public float titleFadeOut = 0.8f;
     public float screenFade = 1f;
 
-    [Header("CCTV")]
-    public CctvEvent[] cctvEvents;
-
     [Header("Night 2 - Lampu Padam")]
     public float blackoutDelay = 3f;
-    [Tooltip("Sosok di jendela (muncul 0.7 detik setelah lampu dinyalakan)")]
-    public GameObject windowFigure;
-    [Tooltip("Titik di luar jendela (Empty GameObject). Sosok dipindah ke sini otomatis")]
+    [Tooltip("Titik bayangan di luar jendela (Empty GameObject)")]
     public Transform windowFigurePoint;
 
     [Header("Kabut")]
-    public FogController fog;
+    [HideInInspector] public HorrorFog fog;
+    public HorrorFog fogPrefab;
 
     [Header("Audio (opsional)")]
     public AudioClip nightStartClip;
@@ -72,6 +63,7 @@ public class NightFlow : MonoBehaviour
     public AudioClip blackoutClip;
     public AudioClip fallClip;
     public AudioClip knockClip;
+    public AudioClip jumpscareClip;
     [Range(0f, 1f)] public float sfxVolume = 0.9f;
 
     static readonly Color Ivory = new Color(0.93f, 0.91f, 0.86f, 1f);
@@ -105,13 +97,13 @@ public class NightFlow : MonoBehaviour
     System.Func<string> bannerTitleProvider;
     System.Func<string> bannerBodyProvider;
     CctvAnomalyDirector director;
+    AudioClip staticCue;
 
     public bool Busy => busy;
 
     AudioSource sfx;
     bool doorOpenedSeen;
     readonly HashSet<int> seen = new HashSet<int>();
-    readonly int[] visits = new int[16];
 
     public static string T(string id, string en) => Loc.Language == Loc.English ? en : id;
 
@@ -120,6 +112,15 @@ public class NightFlow : MonoBehaviour
         Instance = this;
 
         if (SceneManager.sceneCount > 1) { enabled = false; return; }
+
+#if UNITY_EDITOR
+        if (debugStartNight > 1 && GameState.Night == 1 && !GameState.ResumeNextNight && !GameState.WakeAtDesk)
+        {
+            int guard = 0;
+            while (GameState.Night < debugStartNight && guard++ < 5) GameState.NextNight();
+            GameState.ResumeNextNight = true;
+        }
+#endif
 
         if (HasSceneUI()) EnsureOverlay(0f);
     }
@@ -133,21 +134,31 @@ public class NightFlow : MonoBehaviour
         sfx = gameObject.AddComponent<AudioSource>();
         sfx.playOnAwake = false;
         sfx.spatialBlend = 0f;
+        staticCue = CreateStaticCue();
 
         if (!cctv) cctv = FindAnyObjectByType<CCTVSystem>();
         if (!player) player = FindAnyObjectByType<MaleChara>();
         if (cctv)
         {
             cctv.FeedChanged += OnFeedChanged;
-            cctv.Opened += OnCctvOpened;
             cctv.Closed += OnCctvClosed;
         }
 
-        HideAllFigures();
-        if (windowFigure) windowFigure.SetActive(false);
+        if (!fog && fogPrefab)
+            fog = Instantiate(fogPrefab, fogPrefab.transform.position, fogPrefab.transform.rotation);
+
+        GameObject entitySource = entityCctv ? entityCctv : entityCctvPrefab;
+        if (entitySource && !entitySource.scene.IsValid())
+        {
+            entityCctv = Instantiate(entitySource);
+            entityCctv.name = "entity_cctv_runtime";
+            entityCctv.SetActive(false);
+        }
+        DebugEntity("Start");
+        RaiseObjectiveBar();
 
         director = gameObject.AddComponent<CctvAnomalyDirector>();
-        director.Init(this, cctv, entranceDoor);
+        director.Init(this, cctv);
 
         if (GameState.WakeAtDesk) return;
 
@@ -177,14 +188,17 @@ public class NightFlow : MonoBehaviour
     void OnDestroy()
     {
         Loc.Changed -= OnLanguageChanged;
-        if (!cctv) return;
-        cctv.FeedChanged -= OnFeedChanged;
-        cctv.Opened -= OnCctvOpened;
-        cctv.Closed -= OnCctvClosed;
+        if (cctv)
+        {
+            cctv.FeedChanged -= OnFeedChanged;
+            cctv.Closed -= OnCctvClosed;
+        }
+        if (staticCue) Destroy(staticCue);
     }
 
     IEnumerator Night1Intro()
     {
+        if (GameState.Night == 1 && fog) fog.StartFog();
         if (player) player.enabled = false;
         yield return new WaitForSeconds(introBlackHold);
         yield return StartCoroutine(TitleCard(1));
@@ -199,20 +213,27 @@ public class NightFlow : MonoBehaviour
             yield return null;
         }
 
-        if (chair) chair.sitGate = PrepDone;
-        string last = "";
-        while (chair && !chair.IsSitting)
+        if (!chair)
+        {
+            Debug.LogError("NightFlow requires a ChairInteract to show the kiosk preparation objective.", this);
+            yield break;
+        }
+
+        TrackDoor();
+        chair.sitGate = PrepDone;
+        string previousPrepText = null;
+        while (!chair.IsSitting)
         {
             TrackDoor();
-            string s = PrepText();
-            if (s != last)
+            string prepText = PrepText();
+            if (prepText != previousPrepText)
             {
-                last = s;
-                ObjectiveBar.Set(s);
+                ObjectiveBar.Set(() => PrepText());
+                previousPrepText = prepText;
             }
             yield return null;
         }
-        if (chair) chair.sitGate = null;
+        ObjectiveBar.Hide();
     }
 
     IEnumerator ResumeNightIntro()
@@ -224,11 +245,8 @@ public class NightFlow : MonoBehaviour
 
         if (entranceDoor) entranceDoor.MoveTo(0f, 0.01f);
         if (ceilingSwitch) ceilingSwitch.SetOn(true);
-        if (chair) chair.ForceSit();
-        if (player && chair)
-            player.SetSittingCameraView(new Vector3(chair.sittingCamRotationOffset.x, chair.sittingCamRotationOffset.y, 0f));
+
         ResetCctvTracking();
-        HideAllFigures();
 
         yield return StartCoroutine(TitleCard(GameState.Night));
 
@@ -245,11 +263,7 @@ public class NightFlow : MonoBehaviour
         if (entranceDoor && entranceDoor.IsOpen) doorOpenedSeen = true;
     }
 
-    bool PlayerInside()
-    {
-        if (!insideZone || !player) return doorOpenedSeen;
-        return insideZone.bounds.Contains(player.transform.position);
-    }
+    bool PlayerInside() => doorOpenedSeen;
 
     bool DoorClosed() => doorOpenedSeen && entranceDoor && !entranceDoor.IsOpen;
     bool LightOn() => ceilingSwitch && ceilingSwitch.IsOn;
@@ -262,8 +276,11 @@ public class NightFlow : MonoBehaviour
         return Loc.T("ark.obj.prepare") + "\n"
             + Check(DoorClosed(), Loc.T("ark.obj.closeDoor")) + "\n"
             + Check(LightOn(), Loc.T("ark.obj.lightOn")) + "\n"
-            + Check(false, Loc.T("ark.obj.sit"));
+            + Check(chair && chair.IsSitting, Loc.T("ark.obj.sit"));
     }
+
+    static string CheckCctvText() => T("Periksa CCTV.", "Check the CCTV.");
+    static string ExitCctvText() => T("Keluar dari CCTV.", "Exit the CCTV.");
 
     public IEnumerator PreCallSequence(int night)
     {
@@ -272,47 +289,84 @@ public class NightFlow : MonoBehaviour
 
         if (night == 3 && fog) fog.StartFog();
 
-        if (night == 2) yield return StartCoroutine(Night2Blackout());
-        else
+        if (night == 2)
         {
-            yield return StartCoroutine(CctvCheck(night == 1 ? "ark.obj.checkAll" : "ark.obj.check"));
-            if (night == 3)
-            {
-                PosterQuest posterQuest = GetComponent<PosterQuest>();
-                if (!posterQuest)
-                    posterQuest = gameObject.AddComponent<PosterQuest>();
-                yield return StartCoroutine(posterQuest.Run(player, chair));
-            }
+            if (!HasCctvStorySetup()) yield break;
+            yield return StartCoroutine(Night2CctvSequence());
+            yield return StartCoroutine(Night2Blackout());
         }
+        else if (night == 3)
+        {
+            if (!HasCctvStorySetup()) yield break;
+            yield return StartCoroutine(Night3CctvSequence());
+            yield return StartCoroutine(Night3JumpscareSequence());
 
+            PosterQuest posterQuest = GetComponent<PosterQuest>();
+            if (!posterQuest)
+                posterQuest = gameObject.AddComponent<PosterQuest>();
+            yield return StartCoroutine(posterQuest.Run(player, chair));
+        }
         ObjectiveBar.Hide();
     }
 
-    IEnumerator CctvCheck(string titleKey)
+    bool HasCctvStorySetup()
     {
-        if (cctv == null || cctv.feeds == null || cctv.feeds.Length == 0) yield break;
-
-        Play(pcNotifyClip);
-        int need = cctv.feeds.Length;
-        int shown = -1;
-        while (seen.Count < need || cctv.IsOpen)
+        if (!cctv || cctv.feeds == null || cctv.feeds.Length < 3)
         {
-            if (seen.Count != shown)
-            {
-                shown = seen.Count;
-                ObjectiveBar.Set(() => Loc.T(titleKey) + "  (" + seen.Count + "/" + need + ")");
-            }
-            yield return null;
+            Debug.LogError("NightFlow's Night 2/3 sequence requires three configured CCTV feeds.", this);
+            return false;
         }
-        yield return new WaitForSeconds(0.8f);
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (cctv.feeds[i].camera) continue;
+            Debug.LogError($"NightFlow's CCTV feed {i + 1} has no camera assigned.", this);
+            return false;
+        }
+
+        if (director && entityCctv)
+            return true;
+
+        Debug.LogError("NightFlow requires an entity CCTV model assigned for the Night 2/3 sequence.", this);
+        return false;
+    }
+
+    IEnumerator Night2CctvSequence()
+    {
+        Play(pcNotifyClip);
+        Play(staticCue);
+        ObjectiveBar.Set(() => CheckCctvText());
+        yield return new WaitUntil(() => director.Night2Stage >= 3);
+
+        ObjectiveBar.Set(() => ExitCctvText());
+        yield return new WaitUntil(() => !cctv.IsOpen);
+    }
+
+    IEnumerator Night3CctvSequence()
+    {
+        Play(staticCue);
+        ObjectiveBar.Set(() => CheckCctvText());
+        yield return new WaitUntil(() => director.Night3Stage >= 3);
+
+        ObjectiveBar.Set(() => ExitCctvText());
+        yield return new WaitUntil(() => director.Night3Stage >= 4 && !cctv.IsOpen);
+
+        ObjectiveBar.Set(() => CheckCctvText());
+        yield return new WaitUntil(() => director.Night3Stage >= 6 && cctv.IsOpen);
+
+        ObjectiveBar.Set(() => ExitCctvText());
+        yield return new WaitUntil(() => director.Night3Stage >= 7 && !cctv.IsOpen);
     }
 
     IEnumerator Night2Blackout()
     {
         PhoneCallManager phone = PhoneCallManager.Instance;
-        ObjectiveBar.Hide();
         yield return new WaitForSeconds(blackoutDelay);
 
+        if (chair && chair.IsSitting)
+            chair.StandUpInside();
+        if (phone)
+            phone.SetWalking(true);
         if (ceilingSwitch) ceilingSwitch.SetOn(false);
         if (fog) fog.StartFog();
         Play(blackoutClip);
@@ -320,37 +374,75 @@ public class NightFlow : MonoBehaviour
         Play(fallClip);
         yield return new WaitForSeconds(0.8f);
 
-        yield return StartCoroutine(CctvCheck("ark.obj.check"));
-
-        ObjectiveBar.Set(() => Loc.T("ark.obj.lightsBack") + "\n" + Loc.T("ark.obj.standUp"));
-        yield return new WaitUntil(() => Keyboard.current != null
-            && Keyboard.current.qKey.wasPressedThisFrame
-            && (cctv == null || !cctv.IsOpen));
-
-        if (chair) chair.StandUpInside();
-        if (phone) phone.SetWalking(true);
         ObjectiveBar.Set(() => Loc.T("ark.obj.lightsBack"));
-
         yield return new WaitUntil(() => ceilingSwitch == null || ceilingSwitch.IsOn);
         if (fog) fog.StopFog();
 
         yield return new WaitForSeconds(0.4f);
-        if (windowFigure)
+        if (director)
         {
-            if (windowFigurePoint)
-            {
-                windowFigure.transform.position = windowFigurePoint.position;
-                windowFigure.transform.rotation = windowFigurePoint.rotation;
-            }
-            windowFigure.SetActive(true);
+            director.ShowWindowShadow();
             yield return new WaitForSeconds(0.7f);
-            windowFigure.SetActive(false);
+            director.HideTransientFigure();
         }
 
         ObjectiveBar.Set(() => Loc.T("ark.obj.backDesk"));
         yield return new WaitUntil(() => chair == null || chair.IsSitting);
         if (phone) phone.SetWalking(false);
         ObjectiveBar.Hide();
+    }
+
+    IEnumerator Night3JumpscareSequence()
+    {
+        PhoneCallManager phone = PhoneCallManager.Instance;
+        if (chair && chair.IsSitting)
+            chair.StandUpInside();
+        if (phone)
+            phone.SetWalking(true);
+
+        yield return new WaitForSeconds(blackoutDelay);
+        if (ceilingSwitch) ceilingSwitch.SetOn(false);
+        if (fog) fog.StartFog();
+        Play(blackoutClip);
+        Play(fallClip);
+        EnsureOverlay(1f);
+        blackImage.color = new Color(0f, 0f, 0f, 1f);
+        yield return new WaitForSeconds(1f);
+
+        if (director) director.ShowJumpscareFigure();
+        Play(jumpscareClip);
+        yield return StartCoroutine(Fade(1f, 0f, 0.25f));
+        ObjectiveBar.Set(() => Loc.T("ark.obj.lightsBack"));
+        yield return new WaitUntil(() => ceilingSwitch == null || ceilingSwitch.IsOn);
+
+        if (director) director.HideTransientFigure();
+        if (fog) fog.StopFog();
+        ObjectiveBar.Set(() => Loc.T("ark.obj.backDesk"));
+        yield return new WaitUntil(() => chair == null || chair.IsSitting);
+        if (phone) phone.SetWalking(false);
+        ObjectiveBar.Hide();
+    }
+
+    public IEnumerator PlayFinalEnding()
+    {
+        EnsureOverlay(1f);
+        ObjectiveBar.Hide();
+        if (player) player.enabled = false;
+        blackImage.color = new Color(0f, 0f, 0f, 1f);
+        titleObj.SetActive(true);
+        titleText.text = "CONNECTION LOST";
+        titleText.fontSize = 84f;
+        subText.text = "...\n\nYOU SHOULD NOT HAVE ANSWERED.";
+        subText.fontSize = 38f;
+        RectTransform subRect = subText.rectTransform;
+        subRect.sizeDelta = new Vector2(1500f, 200f);
+        subRect.anchoredPosition = new Vector2(0f, -145f);
+        titleGroup.alpha = 0f;
+        titleRect.localScale = Vector3.one * 1.06f;
+
+        yield return new WaitForSecondsRealtime(2f);
+        yield return StartCoroutine(Tween(titleObj, 0f, 1f, 1f, "OnTitleT", iTween.EaseType.easeOutCubic));
+        yield return new WaitForSecondsRealtime(4f);
     }
 
     public IEnumerator NightTransition(int finishedNight)
@@ -441,117 +533,216 @@ public class NightFlow : MonoBehaviour
     void ResetCctvTracking()
     {
         seen.Clear();
-        System.Array.Clear(visits, 0, visits.Length);
         if (director) director.ResetNight();
     }
 
     public void PlaySfx(AudioClip clip) => Play(clip);
-
-    void OnCctvOpened()
-    {
-        if (GameState.Night < 2) StartCoroutine(PeriodicGlitch());
-    }
+    public void PlayStaticCue() => Play(staticCue);
 
     void OnCctvClosed()
     {
-        HideAllFigures();
         if (director) director.OnClosed();
     }
 
     void OnFeedChanged(int old, int now)
     {
-        if (old >= 0) HideFigures(old);
         seen.Add(now);
-
-        int idx = Mathf.Clamp(now, 0, visits.Length - 1);
-        bool first = visits[idx] == 0;
-        visits[idx]++;
+        Debug.Log("[Anomali] feed " + (old + 1) + " -> " + (now + 1) + " | malam " + GameState.Night
+            + " | objective aktif: " + (objBar ? objBar.gameObject.activeInHierarchy.ToString() : "tidak ketemu"));
 
         if (director && GameState.Night >= 2)
         {
-            director.OnFeed(now);
+            director.OnFeed(old, now);
+        }
+    }
+
+    ObjectiveBarUI objBar;
+
+    void RaiseObjectiveBar()
+    {
+        objBar = FindAnyObjectByType<ObjectiveBarUI>(FindObjectsInactive.Include);
+        if (!objBar)
+        {
+            Debug.LogWarning("[Objective] ObjectiveBarUI tidak ketemu di scene");
             return;
         }
 
-        if (cctvEvents == null) return;
-        foreach (CctvEvent e in cctvEvents)
+        Canvas barCanvas = objBar.GetComponentInParent<Canvas>(true);
+        if (!barCanvas)
         {
-            if (e.night != GameState.Night || e.feed != now) continue;
+            Debug.LogWarning("[Objective] ObjectiveBarUI tidak punya Canvas");
+            return;
+        }
 
-            GameObject g = first ? e.figureFirst : e.figureRevisit;
-            if (g)
+        barCanvas = barCanvas.rootCanvas;
+        Canvas cctvCanvas = cctv ? cctv.GetComponentInChildren<Canvas>(true) : null;
+        Debug.Log("[Objective] canvas objective: " + barCanvas.name + " | mode " + barCanvas.renderMode + " | order " + barCanvas.sortingOrder
+            + " | canvas CCTV: " + (cctvCanvas ? cctvCanvas.rootCanvas.name + " order " + cctvCanvas.rootCanvas.sortingOrder : "tidak ketemu"));
+
+        barCanvas.sortingOrder = 5000;
+    }
+
+    IEnumerator WatchEntity(GameObject g, int feed, float distance)
+    {
+        yield return new WaitForSeconds(0.6f);
+        if (!g || !cctv || cctv.feeds == null || feed < 0 || feed >= cctv.feeds.Length) yield break;
+
+        Camera c = cctv.feeds[feed].camera;
+        if (!c) yield break;
+
+        Vector3 vp = c.WorldToViewportPoint(g.transform.position + Vector3.up);
+        Renderer r = g.GetComponentInChildren<Renderer>(true);
+        bool inView = vp.z > 0f && vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f;
+
+        Debug.Log("[Anomali] cek 0.6 detik | CCTV " + (feed + 1)
+            + " | aktif: " + g.activeInHierarchy
+            + " | renderer on: " + (r ? r.enabled.ToString() : "tidak ada")
+            + " | jarak kamera: " + Vector3.Distance(c.transform.position, g.transform.position).ToString("F1")
+            + " | far clip: " + c.farClipPlane
+            + " | kamera aktif: " + c.enabled
+            + " | di layar: " + inView
+            + " | viewport: " + vp, g);
+    }
+
+    void DebugEntity(string tag)
+    {
+        if (!entityCctv)
+        {
+            Debug.LogWarning("[Anomali] " + tag + ": entityCctv KOSONG");
+            return;
+        }
+
+        Renderer[] rs = entityCctv.GetComponentsInChildren<Renderer>(true);
+        Bounds b = new Bounds(entityCctv.transform.position, Vector3.zero);
+        bool first = true;
+        foreach (Renderer r in rs)
+        {
+            if (first) { b = r.bounds; first = false; }
+            else b.Encapsulate(r.bounds);
+        }
+
+        string cams = "";
+        if (cctv && cctv.feeds != null)
+        {
+            for (int i = 0; i < cctv.feeds.Length; i++)
             {
-                PlaceFigure(g, now, first ? e.distanceFirst : e.distanceRevisit, e.sideOffset);
-                g.SetActive(true);
-            }
-            if (e.glitchOnView && cctv) cctv.Glitch(0.5f, 0.8f);
-        }
-    }
-
-    IEnumerator PeriodicGlitch()
-    {
-        while (cctv && cctv.IsOpen)
-        {
-            yield return new WaitForSeconds(Random.Range(3f, 6f));
-            if (!cctv || !cctv.IsOpen) yield break;
-            if (cctvEvents == null) continue;
-            foreach (CctvEvent e in cctvEvents)
-            {
-                if (e.periodicGlitch && e.night == GameState.Night && e.feed == cctv.CurrentFeed)
-                {
-                    cctv.Glitch(0.35f, 0.5f);
-                    break;
-                }
+                Camera c = cctv.feeds[i].camera;
+                if (!c) continue;
+                bool sees = (c.cullingMask & (1 << entityCctv.layer)) != 0;
+                cams += " | CCTV" + (i + 1) + (sees ? " lihat" : " TIDAK LIHAT layer ini");
             }
         }
+
+        Debug.Log("[Anomali] " + tag + ": " + entityCctv.name
+            + " | di scene: " + entityCctv.scene.IsValid()
+            + " | aktif: " + entityCctv.activeInHierarchy
+            + " | renderer: " + rs.Length
+            + " | ukuran: " + b.size
+            + " | posisi: " + entityCctv.transform.position
+            + " | layer: " + LayerMask.LayerToName(entityCctv.layer)
+            + cams, entityCctv);
     }
 
-    void HideFigures(int feed)
+    void DebugForceShow()
     {
-        if (cctvEvents == null) return;
-        foreach (CctvEvent e in cctvEvents)
+        if (!entityCctv || !cctv || cctv.feeds == null || cctv.feeds.Length < 3 || !cctv.feeds[2].camera)
         {
-            if (e.feed != feed) continue;
-            if (e.figureFirst) e.figureFirst.SetActive(false);
-            if (e.figureRevisit) e.figureRevisit.SetActive(false);
+            Debug.LogWarning("[Anomali] F9 gagal: entityCctv atau kamera CCTV 03 belum siap");
+            return;
         }
+
+        entityCctv.SetActive(true);
+        PlaceFigure(entityCctv, 2, night2DistanceFirst, 0f);
+        DebugEntity("F9 tes");
     }
 
-    void HideAllFigures()
+    void Update()
     {
-        if (cctvEvents == null) return;
-        foreach (CctvEvent e in cctvEvents)
+        Keyboard kb = Keyboard.current;
+        if (kb == null) return;
+        if (kb.f9Key.wasPressedThisFrame) DebugForceShow();
+        if (kb.f10Key.wasPressedThisFrame && entityCctv) entityCctv.SetActive(false);
+    }
+
+    static bool Near(float a, float b) => Mathf.Abs(a - b) < 0.01f;
+
+    Transform SpotFor(float distance)
+    {
+        if (GameState.Night == 2)
         {
-            if (e.figureFirst) e.figureFirst.SetActive(false);
-            if (e.figureRevisit) e.figureRevisit.SetActive(false);
+            if (Near(distance, night2DistanceFirst)) return night2SpotFirst;
+            if (Near(distance, night2DistanceRevisit)) return night2SpotRevisit;
         }
+        else if (GameState.Night == 3)
+        {
+            if (Near(distance, night3DistanceClose)) return night3SpotClose;
+            if (Near(distance, night3DistanceRevisit)) return night3SpotRevisit;
+            if (Near(distance, night3DistanceFirst)) return night3SpotFirst;
+        }
+        return null;
     }
 
     public void PlaceFigure(GameObject g, int feed, float distance, float side)
     {
-        if (!cctv || cctv.feeds == null || feed < 0 || feed >= cctv.feeds.Length) return;
+        if (!g || !cctv || cctv.feeds == null || feed < 0 || feed >= cctv.feeds.Length) return;
         Camera c = cctv.feeds[feed].camera;
         if (!c) return;
 
         Transform ct = c.transform;
-        Vector3 p = ct.position + ct.forward * distance + ct.right * side;
+        Transform spot = SpotFor(distance);
+        Debug.Log("[Anomali] PlaceFigure " + g.name + " | CCTV " + (feed + 1)
+            + " | jarak " + distance + " | titik: " + (spot ? spot.name : "otomatis"), g);
+        Vector3 p;
 
-        RaycastHit[] hits = Physics.RaycastAll(new Vector3(p.x, ct.position.y, p.z), Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore);
-        float best = float.MaxValue;
-        foreach (RaycastHit hit in hits)
+        if (spot)
         {
-            if (hit.collider.transform.IsChildOf(g.transform)) continue;
-            if (hit.distance < best)
+            p = spot.position;
+        }
+        else
+        {
+            p = ct.position + ct.forward * distance + ct.right * side;
+
+            RaycastHit[] hits = Physics.RaycastAll(new Vector3(p.x, ct.position.y, p.z), Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore);
+            float groundY = float.MaxValue;
+            foreach (RaycastHit hit in hits)
             {
-                best = hit.distance;
-                p.y = hit.point.y;
+                if (hit.collider.transform.IsChildOf(g.transform)) continue;
+                if (hit.normal.y < 0.5f) continue;
+                if (hit.point.y < groundY) groundY = hit.point.y;
             }
+            if (groundY < float.MaxValue) p.y = groundY;
         }
 
         g.transform.position = p;
         Vector3 look = ct.position - p;
         look.y = 0f;
-        if (look.sqrMagnitude > 0.01f) g.transform.rotation = Quaternion.LookRotation(look);
+        if (look.sqrMagnitude > 0.01f)
+        {
+            float yaw = Quaternion.LookRotation(look).eulerAngles.y;
+            Vector3 current = g.transform.eulerAngles;
+            g.transform.rotation = Quaternion.Euler(current.x, yaw, current.z);
+        }
+
+        StartCoroutine(WatchEntity(g, feed, distance));
+    }
+
+    public bool HasSeenCctvFeed(int feed) => seen.Contains(feed);
+
+    AudioClip CreateStaticCue()
+    {
+        const int sampleRate = 22050;
+        const int sampleCount = sampleRate / 5;
+        float[] samples = new float[sampleCount];
+        System.Random random = new System.Random(8147);
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float envelope = Mathf.Min(i / 180f, (samples.Length - i) / 180f);
+            samples[i] = ((float)random.NextDouble() * 2f - 1f) * 0.12f * Mathf.Clamp01(envelope);
+        }
+
+        AudioClip clip = AudioClip.Create("CCTVStaticCue", sampleCount, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
     }
 
     void Play(AudioClip clip)
@@ -642,7 +833,6 @@ public class NightFlow : MonoBehaviour
 
     void BuildUI()
     {
-
         if (!titleFont) titleFont = TMP_Settings.defaultFontAsset;
         if (!bodyFont) bodyFont = TMP_Settings.defaultFontAsset;
 

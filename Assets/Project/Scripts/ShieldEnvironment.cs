@@ -52,6 +52,7 @@ public class ShieldEnvironment : MonoBehaviour
     public float jumpscareDistance = 0.65f;
 
     [Header("Siluet")]
+    public bool showShieldSilhouette;
     public GameObject silhouette;
     [Tooltip("Opsional: empty object induk siluet, supaya bisa maju mendekat")]
     public Transform silhouetteRoot;
@@ -227,7 +228,7 @@ public class ShieldEnvironment : MonoBehaviour
                 break;
             case 2:
                 mul = mulShield2; col = colorShield2;
-                showSil = true; silPoint = farPoint;
+                showSil = showShieldSilhouette; silPoint = farPoint;
                 if (useDreadAtmosphere)
                 {
                     ambientTarget = ambientShield2;
@@ -238,7 +239,7 @@ public class ShieldEnvironment : MonoBehaviour
             case 1:
                 mul = mulShield1; col = colorShield1;
                 doorAngle = Mathf.Sign(full) * ajarDegrees;
-                showSil = true; silPoint = nearPoint;
+                showSil = showShieldSilhouette; silPoint = nearPoint;
                 if (useDreadAtmosphere)
                 {
                     ambientTarget = ambientShield1;
@@ -248,7 +249,7 @@ public class ShieldEnvironment : MonoBehaviour
                 break;
             case 0:
                 mul = mulLose; col = colorLose; doorAngle = full;
-                showSil = true; silPoint = nearPoint; screen = loseScreenAlpha;
+                showSil = showShieldSilhouette; silPoint = nearPoint; screen = loseScreenAlpha;
                 if (useDreadAtmosphere)
                 {
                     ambientTarget = ambientLose;
@@ -404,7 +405,7 @@ public class ShieldEnvironment : MonoBehaviour
     IEnumerator ApproachCamera()
     {
         Camera scareCamera = Camera.main;
-        if (!silhouetteRoot || !scareCamera) yield break;
+        if (!showShieldSilhouette || !silhouetteRoot || !scareCamera) yield break;
 
         Vector3 start = silhouetteRoot.position;
         Vector3 direction = start - scareCamera.transform.position;
