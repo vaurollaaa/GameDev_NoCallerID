@@ -8,14 +8,14 @@ using UnityEngine.UI;
 
 public class PosterQuest : MonoBehaviour
 {
-    const string BookshelfName = "bookshelf_with_hourglass";
     const float ReadDistance = 3f;
     const float ReadAngle = 38f;
+    const float PosterWidth = 0.48f;
+    const float PosterHeight = 0.72f;
 
     MaleChara player;
     ChairInteract chair;
     PhoneCallManager phone;
-    Transform posterSurface;
     Transform poster;
     TMP_Text promptText;
     TMP_Text titleText;
@@ -49,7 +49,7 @@ public class PosterQuest : MonoBehaviour
         Loc.Changed -= RefreshTexts;
     }
 
-    public IEnumerator Run(MaleChara character, ChairInteract seat)
+    public IEnumerator Run(MaleChara character, ChairInteract seat, Transform posterPoint)
     {
         player = character;
         chair = seat;
@@ -61,7 +61,7 @@ public class PosterQuest : MonoBehaviour
             yield break;
         }
 
-        if (!CreateWorldPoster())
+        if (!CreateWorldPoster(posterPoint))
             yield break;
 
         CreateUi();
@@ -109,70 +109,25 @@ public class PosterQuest : MonoBehaviour
         ObjectiveBar.Hide();
     }
 
-    bool CreateWorldPoster()
+    bool CreateWorldPoster(Transform posterPoint)
     {
-        GameObject bookshelf = GameObject.Find(BookshelfName);
-        if (!bookshelf)
-            bookshelf = GameObject.Find("bookshelf");
-        if (!bookshelf)
+        if (!posterPoint)
         {
-            Debug.LogError($"PosterQuest could not find the in-kiosk bookshelf '{BookshelfName}'.");
+            Debug.LogError("PosterQuest requires Poster Point to be assigned on NightFlow (drag an Empty GameObject there).");
             return false;
         }
-
-        Renderer[] renderers = bookshelf.GetComponentsInChildren<Renderer>(true);
-        if (renderers.Length == 0)
-        {
-            Debug.LogError($"PosterQuest found '{BookshelfName}' but it has no renderers.");
-            return false;
-        }
-
-        Bounds bounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++)
-            bounds.Encapsulate(renderers[i].bounds);
-
-        posterSurface = bookshelf.transform;
-        Vector3 towardPlayer = player.cameraTransform.position - bounds.center;
-        towardPlayer.y = 0f;
-        if (towardPlayer.sqrMagnitude < 0.01f)
-            towardPlayer = -posterSurface.forward;
-        towardPlayer.Normalize();
-
-        Vector3 normal = towardPlayer;
-        Vector3 right = Vector3.Cross(Vector3.up, towardPlayer).normalized;
-        const float width = 0.48f;
-        const float height = 0.72f;
-        float surfaceHalfWidth = ProjectedExtent(bounds, right) * 0.5f;
-        float surfaceHalfDepth = ProjectedExtent(bounds, normal) * 0.5f;
-        float posterY = Mathf.Clamp(
-            player.cameraTransform.position.y,
-            bounds.min.y + height * 0.55f,
-            bounds.max.y - height * 0.55f);
-        Quaternion rotation = Quaternion.LookRotation(normal, Vector3.up);
 
         GameObject posterObject = new GameObject("SecurityReminderPoster");
         poster = posterObject.transform;
-        Vector3 posterPosition = bounds.center;
-        posterPosition.y = posterY;
-        posterPosition += right * (surfaceHalfWidth + width * 0.5f + 0.12f);
-        posterPosition += normal * (surfaceHalfDepth + 0.05f);
-        poster.SetPositionAndRotation(posterPosition, rotation);
+        poster.SetPositionAndRotation(posterPoint.position, posterPoint.rotation);
 
         BoxCollider posterCollider = posterObject.AddComponent<BoxCollider>();
-        posterCollider.size = new Vector3(width, height, 0.08f);
+        posterCollider.size = new Vector3(PosterWidth, PosterHeight, 0.08f);
         posterCollider.center = new Vector3(0f, 0f, 0.02f);
 
-        CreateWorldCanvas(width, height);
+        CreateWorldCanvas(PosterWidth, PosterHeight);
         RefreshTexts();
         return true;
-    }
-
-    static float ProjectedExtent(Bounds bounds, Vector3 axis)
-    {
-        Vector3 extents = bounds.extents;
-        return 2f * (Mathf.Abs(axis.x) * extents.x
-            + Mathf.Abs(axis.y) * extents.y
-            + Mathf.Abs(axis.z) * extents.z);
     }
 
     void CreateWorldCanvas(float width, float height)
@@ -343,7 +298,7 @@ public class PosterQuest : MonoBehaviour
 
     bool CanReadPoster()
     {
-        if (!player || !player.cameraTransform || !poster || !posterSurface)
+        if (!player || !player.cameraTransform || !poster)
             return false;
 
         Transform cameraTransform = player.cameraTransform;
@@ -362,7 +317,7 @@ public class PosterQuest : MonoBehaviour
         foreach (RaycastHit hit in hits)
         {
             Transform hitTransform = hit.collider.transform;
-            if (hitTransform == poster || hitTransform.IsChildOf(poster) || hitTransform.IsChildOf(posterSurface))
+            if (hitTransform == poster || hitTransform.IsChildOf(poster))
                 return true;
         }
 
