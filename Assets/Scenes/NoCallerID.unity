@@ -15077,7 +15077,7 @@ MonoBehaviour:
   entranceDoor: {fileID: 1549421198}
   ceilingSwitch: {fileID: 1199888348}
   cctv: {fileID: 1302762762}
-  debugStartNight: 0
+  debugStartNight: 2
   entityCctv: {fileID: -6689036041284674117, guid: 85a3adfcdb9560140ad9a524163f99dd, type: 3}
   entityCctvPrefab: {fileID: 0}
   night2DistanceFirst: 18
