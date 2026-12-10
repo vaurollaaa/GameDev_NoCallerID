@@ -11,7 +11,10 @@ public class CctvAnomalyDirector : MonoBehaviour
     int night3Stage;
     bool night2LeftFigureForCamera2;
     bool night2VisitedCamera1AfterMove;
-    const float lensScareDistance = 1.4f;
+    const float lensScareHeadHeight = 1.7f;
+    const float lensScareFaceDistance = 0.55f;
+    const float lensScareRearAngle = 50f;
+    const float lensScareHeadDrop = 0.33f;
 
     public int Night2Stage => night2Stage;
     public int Night3Stage => night3Stage;
@@ -183,7 +186,7 @@ public class CctvAnomalyDirector : MonoBehaviour
             night3Stage = 6;
             routine = StartCoroutine(SignalLossAtFeed(1));
         }
-        else if (night3Stage == 7 && feed == 0)
+        else if ((night3Stage == 6 || night3Stage == 7) && feed == 0)
         {
             night3Stage = 8;
             routine = StartCoroutine(LensScareAtFeed(0));
@@ -219,7 +222,11 @@ public class CctvAnomalyDirector : MonoBehaviour
             || feed >= cctv.feeds.Length || !cctv.feeds[feed].camera)
             yield break;
 
-        flow.PlaceFigure(entity, feed, flow.night3DistanceClose, 0f);
+        while (cctv.GlobalSignalLossActive) yield return null;
+
+        flow.PlaceFigure(entity, feed, flow.night3DistanceRevisit, 0f);
+        Vector3 approachFrom = entity.transform.position;
+        PlaceInFrameNearLens(cctv.feeds[feed].camera, approachFrom, 0.45f);
         entity.SetActive(true);
         yield return new WaitForSeconds(1.4f);
 
@@ -227,14 +234,62 @@ public class CctvAnomalyDirector : MonoBehaviour
         entity.SetActive(false);
         yield return new WaitForSeconds(0.45f);
 
-        flow.PlaceFigure(entity, feed, lensScareDistance, 0f);
         entity.SetActive(true);
-        cctv.Glitch(0.8f, 1f);
+        PlaceFaceAtLens(cctv.feeds[feed].camera, lensScareFaceDistance);
         flow.PlaySfx(flow.jumpscareClip);
-        yield return new WaitForSeconds(0.6f);
+        for (float t = 0f; t < 1.1f; t += 0.15f)
+        {
+            cctv.Glitch(0.15f, Random.Range(0.4f, 1f));
+            yield return new WaitForSeconds(0.15f);
+        }
 
         entity.SetActive(false);
         cctv.TriggerGlobalSignalLoss(1.5f);
+    }
+
+    void PlaceFaceAtLens(Camera cam, float distance)
+    {
+        Transform ct = cam.transform;
+        Vector3 toCam = ct.position - entity.transform.position;
+        toCam.y = 0f;
+        if (toCam.sqrMagnitude > 0.0001f)
+            entity.transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up)
+                * Quaternion.Euler(-lensScareRearAngle, 0f, 0f);
+
+        Renderer body = entity.GetComponentInChildren<Renderer>();
+        Vector3 target = ct.position + ct.forward * distance - ct.up * lensScareHeadDrop;
+        if (!body)
+        {
+            entity.transform.position = target;
+            return;
+        }
+        Bounds local = body.localBounds;
+        Vector3 headLocal = local.center + new Vector3(0f, local.extents.y * 0.5f, local.extents.z * 0.85f);
+        Vector3 head = body.transform.TransformPoint(headLocal);
+        entity.transform.position += target - head;
+    }
+
+    void PlaceInFrameNearLens(Camera cam, Vector3 spot, float maxApproach)
+    {
+        Transform ct = cam.transform;
+        Vector3 camGround = new Vector3(ct.position.x, spot.y, ct.position.z);
+        Vector3 best = spot;
+        for (float t = maxApproach; t > 0f; t -= 0.05f)
+        {
+            Vector3 candidate = Vector3.Lerp(spot, camGround, t);
+            Vector3 head = cam.WorldToViewportPoint(candidate + Vector3.up * lensScareHeadHeight);
+            Vector3 chest = cam.WorldToViewportPoint(candidate + Vector3.up * lensScareHeadHeight * 0.6f);
+            bool inFrame = head.z > 0f && head.x > 0.1f && head.x < 0.9f && head.y < 0.95f && chest.y > 0.05f;
+            if (!inFrame) continue;
+            best = candidate;
+            break;
+        }
+
+        entity.transform.position = best;
+        Vector3 look = ct.position - best;
+        look.y = 0f;
+        if (look.sqrMagnitude > 0.01f)
+            entity.transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
     }
 
     IEnumerator SignalLossAtFeed(int feed)
