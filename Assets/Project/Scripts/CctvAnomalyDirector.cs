@@ -1,65 +1,259 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class CctvAnomalyDirector : MonoBehaviour
 {
     NightFlow flow;
     CCTVSystem cctv;
-    DoorController door;
-    GameObject active;
+    GameObject entity;
     Coroutine routine;
-    bool doorMoved;
-    readonly int[] visits = new int[16];
-    readonly List<GameObject> pool = new List<GameObject>();
+    int night2Stage;
+    int night3Stage;
+    bool night2LeftFigureForCamera2;
+    bool night2VisitedCamera1AfterMove;
 
-    public void Init(NightFlow nightFlow, CCTVSystem cctvSystem, DoorController entranceDoor)
+    public int Night2Stage => night2Stage;
+    public int Night3Stage => night3Stage;
+
+    public void Init(NightFlow nightFlow, CCTVSystem cctvSystem)
     {
         flow = nightFlow;
         cctv = cctvSystem;
-        door = entranceDoor;
-        pool.Clear();
-        if (flow.cctvEvents != null)
-        {
-            foreach (CctvEvent e in flow.cctvEvents)
-            {
-                AddToPool(e.figureFirst);
-                AddToPool(e.figureRevisit);
-            }
-        }
-        AddToPool(flow.windowFigure);
-    }
 
-    void AddToPool(GameObject g)
-    {
-        if (g && !pool.Contains(g)) pool.Add(g);
+        if (flow.entityCctv)
+        {
+            entity = flow.entityCctv;
+        }
+        else if (flow.entityCctvPrefab)
+        {
+            entity = Instantiate(flow.entityCctvPrefab);
+        }
+        else
+        {
+            Debug.LogError("CctvAnomalyDirector requires an entity CCTV model on NightFlow.", flow);
+            return;
+        }
+
+        entity.name = "entity_cctv";
+        entity.SetActive(false);
     }
 
     public void ResetNight()
     {
-        System.Array.Clear(visits, 0, visits.Length);
-        doorMoved = false;
         StopRoutine();
-        HideActive();
+        HideEntity();
+        night2Stage = 0;
+        night3Stage = 0;
+        night2LeftFigureForCamera2 = false;
+        night2VisitedCamera1AfterMove = false;
     }
 
-    public void OnFeed(int feed)
+    public void OnFeed(int oldFeed, int feed)
     {
         StopRoutine();
-        HideActive();
+        HideEntity();
+        if (cctv) cctv.SetSignalLoss(false);
 
-        int idx = Mathf.Clamp(feed, 0, visits.Length - 1);
-        bool first = visits[idx] == 0;
-        visits[idx]++;
-
-        if (GameState.Night == 2) routine = StartCoroutine(Night2(feed, first));
-        else if (GameState.Night >= 3) routine = StartCoroutine(Night3());
+        if (GameState.Night == 2)
+            HandleNight2Feed(oldFeed, feed);
+        else if (GameState.Night == 3)
+            HandleNight3Feed(oldFeed, feed);
     }
 
     public void OnClosed()
     {
         StopRoutine();
-        HideActive();
+        HideEntity();
+        if (cctv) cctv.SetSignalLoss(false);
+
+        if (GameState.Night == 3)
+        {
+            if (night3Stage == 3) night3Stage = 4;
+            else if (night3Stage == 6) night3Stage = 7;
+        }
+    }
+
+    public void ShowWindowShadow()
+    {
+        if (!entity) return;
+
+        Vector3 position;
+        if (flow.windowFigurePoint)
+        {
+            position = flow.windowFigurePoint.position;
+        }
+        else if (cctv && cctv.feeds != null && cctv.feeds.Length > 1 && cctv.feeds[1].camera)
+        {
+            Transform cameraTransform = cctv.feeds[1].camera.transform;
+            position = cameraTransform.position + cameraTransform.forward * 2.5f;
+        }
+        else
+        {
+            return;
+        }
+
+        PlaceOnGround(ref position);
+        ShowAt(position, PlayerPosition());
+    }
+
+    public void ShowJumpscareFigure()
+    {
+        if (!entity || !flow.player) return;
+
+        Vector3 position;
+        if (flow.windowFigurePoint)
+        {
+            position = flow.windowFigurePoint.position;
+        }
+        else if (flow.chair && flow.chair.sitPoint)
+        {
+            Transform seat = flow.chair.sitPoint;
+            position = seat.position + seat.forward * 1.6f;
+        }
+        else
+        {
+            Transform playerTransform = flow.player.transform;
+            Vector3 forward = flow.player.cameraTransform
+                ? flow.player.cameraTransform.forward
+                : playerTransform.forward;
+            forward.y = 0f;
+            position = playerTransform.position + forward.normalized * 1.6f;
+        }
+
+        PlaceOnGround(ref position);
+        ShowAt(position, PlayerPosition());
+    }
+
+    public void HideTransientFigure()
+    {
+        HideEntity();
+    }
+
+    void HandleNight2Feed(int oldFeed, int feed)
+    {
+        if (night2Stage >= 2 && feed == 0)
+            night2VisitedCamera1AfterMove = true;
+
+        if (night2Stage == 1 && oldFeed == 2 && feed != 2)
+            night2LeftFigureForCamera2 = true;
+
+        if (feed != 2) return;
+
+        if (night2Stage == 0 && flow.HasSeenCctvFeed(0) && flow.HasSeenCctvFeed(1))
+        {
+            night2Stage = 1;
+            routine = StartCoroutine(FlickerAtFeed(2, flow.night2DistanceFirst, 3, false));
+        }
+        else if (night2Stage == 1 && night2LeftFigureForCamera2)
+        {
+            night2Stage = 2;
+            routine = StartCoroutine(FlickerAtFeed(2, flow.night2DistanceRevisit, 3, false));
+        }
+        else if (night2Stage == 2 && night2VisitedCamera1AfterMove)
+        {
+            night2Stage = 3;
+            if (cctv) cctv.Glitch(0.55f, 0.9f);
+            flow.PlayStaticCue();
+        }
+    }
+
+    void HandleNight3Feed(int oldFeed, int feed)
+    {
+        if (night3Stage == 0 && oldFeed < 0 && feed == 0)
+        {
+            night3Stage = 1;
+            routine = StartCoroutine(FlickerAtFeed(0, flow.night3DistanceFirst, 4, false));
+        }
+        else if (night3Stage == 1 && oldFeed == 0 && feed == 1)
+        {
+            night3Stage = 2;
+        }
+        else if (night3Stage == 2 && feed == 0 && (oldFeed == 1 || oldFeed < 0))
+        {
+            night3Stage = 3;
+            routine = StartCoroutine(FlickerAtFeed(0, flow.night3DistanceRevisit, 4, false));
+        }
+        else if (night3Stage == 4 && oldFeed < 0 && feed == 0)
+        {
+            night3Stage = 5;
+        }
+        else if (night3Stage == 5 && oldFeed == 0 && feed == 1)
+        {
+            night3Stage = 6;
+            routine = StartCoroutine(FlickerAtFeed(1, flow.night3DistanceClose, 4, true));
+        }
+    }
+
+    IEnumerator FlickerAtFeed(int feed, float distance, int flickers, bool signalLoss)
+    {
+        if (!entity || !cctv || cctv.feeds == null || feed < 0
+            || feed >= cctv.feeds.Length || !cctv.feeds[feed].camera)
+            yield break;
+
+        if (signalLoss)
+        {
+            cctv.Glitch(0.7f, 1f);
+            flow.PlayStaticCue();
+        }
+        else
+        {
+            cctv.Glitch(0.35f, 0.75f);
+        }
+
+        for (int i = 0; i < flickers; i++)
+        {
+            float distanceOffset = i % 2 == 0 ? -0.4f : 0.4f;
+            float sideOffset = i % 2 == 0 ? -0.2f : 0.2f;
+            flow.PlaceFigure(entity, feed, Mathf.Max(0.5f, distance + distanceOffset), sideOffset);
+            entity.SetActive(true);
+            yield return new WaitForSeconds(Random.Range(0.12f, 0.2f));
+            entity.SetActive(false);
+            yield return new WaitForSeconds(Random.Range(0.05f, 0.1f));
+        }
+
+        flow.PlaceFigure(entity, feed, distance, 0f);
+        entity.SetActive(true);
+        if (signalLoss)
+            cctv.TriggerGlobalSignalLoss(0.8f);
+    }
+
+    void ShowAt(Vector3 position, Vector3 lookAt)
+    {
+        if (!entity) return;
+        Vector3 direction = lookAt - position;
+        direction.y = 0f;
+        if (direction.sqrMagnitude > 0.01f)
+        {
+            float yaw = Quaternion.LookRotation(direction.normalized, Vector3.up).eulerAngles.y;
+            Vector3 current = entity.transform.eulerAngles;
+            entity.transform.rotation = Quaternion.Euler(current.x, yaw, current.z);
+        }
+        entity.transform.position = position;
+        entity.SetActive(true);
+    }
+
+    void PlaceOnGround(ref Vector3 position)
+    {
+        RaycastHit[] hits = Physics.RaycastAll(
+            position + Vector3.up * 3f,
+            Vector3.down,
+            20f,
+            ~0,
+            QueryTriggerInteraction.Ignore);
+        float groundY = float.MaxValue;
+        foreach (RaycastHit hit in hits)
+        {
+            if (entity && hit.collider.transform.IsChildOf(entity.transform)) continue;
+            if (hit.normal.y < 0.5f) continue;
+            if (hit.point.y < groundY) groundY = hit.point.y;
+        }
+        if (groundY < float.MaxValue)
+            position.y = groundY;
+    }
+
+    Vector3 PlayerPosition()
+    {
+        return flow.player ? flow.player.transform.position : Vector3.zero;
     }
 
     void StopRoutine()
@@ -68,147 +262,8 @@ public class CctvAnomalyDirector : MonoBehaviour
         routine = null;
     }
 
-    void HideActive()
+    void HideEntity()
     {
-        if (active) active.SetActive(false);
-        active = null;
-    }
-
-    IEnumerator Night2(int feed, bool first)
-    {
-        if (feed == 0)
-        {
-            if (first)
-            {
-                yield return new WaitForSeconds(0.6f);
-                Show(0, 13f, 1.6f, false);
-                Pulse(0.3f, 0.5f);
-                yield return new WaitForSeconds(2.2f);
-                Pulse(0.45f, 0.85f);
-                flow.PlaySfx(flow.knockClip);
-                Show(0, 8f, 0.8f, false);
-                yield return new WaitForSeconds(1.8f);
-                Pulse(0.5f, 0.95f);
-                flow.PlaySfx(flow.knockClip);
-                Show(0, 4.5f, 0.2f, false);
-            }
-            else
-            {
-                yield return new WaitForSeconds(0.5f);
-                Pulse(0.4f, 0.8f);
-                flow.PlaySfx(flow.fallClip);
-                Show(0, 3f, 0f, true);
-            }
-            yield return IdleGlitch(2.2f, 4f, 0.4f, 0.6f);
-        }
-        else if (feed == 1)
-        {
-            if (first)
-            {
-                yield return new WaitForSeconds(1f);
-                cctv.SetSignalLoss(true);
-                Pulse(0.6f, 0.95f);
-                yield return new WaitForSeconds(1.3f);
-                cctv.SetSignalLoss(false);
-                Pulse(0.3f, 0.6f);
-                yield return new WaitForSeconds(0.5f);
-                OpenDoorAjar();
-            }
-            else
-            {
-                yield return new WaitForSeconds(0.8f);
-                cctv.SetSignalLoss(true);
-                yield return new WaitForSeconds(0.7f);
-                cctv.SetSignalLoss(false);
-                Pulse(0.3f, 0.6f);
-            }
-            yield return IdleGlitch(3f, 5f, 0.35f, 0.5f);
-        }
-        else
-        {
-            if (first)
-            {
-                yield return new WaitForSeconds(1.4f);
-                Pulse(0.5f, 0.9f);
-                flow.PlaySfx(flow.fallClip);
-                Show(feed, 3.6f, 0f, false);
-                yield return new WaitForSeconds(2.4f);
-                Pulse(0.4f, 0.8f);
-                Show(feed, 2.2f, 0f, false);
-            }
-            else
-            {
-                yield return new WaitForSeconds(0.5f);
-                Pulse(0.45f, 0.85f);
-                Show(feed, 1.7f, 0f, true);
-            }
-            yield return IdleGlitch(2f, 3.5f, 0.4f, 0.7f);
-        }
-    }
-
-    IEnumerator Night3()
-    {
-        cctv.SetSignalLoss(true);
-        Pulse(0.6f, 0.9f);
-        yield return IdleGlitch(2f, 3.5f, 0.5f, 0.75f);
-    }
-
-    IEnumerator IdleGlitch(float min, float max, float duration, float strength)
-    {
-        while (cctv && cctv.IsOpen)
-        {
-            yield return new WaitForSeconds(Random.Range(min, max));
-            if (!cctv || !cctv.IsOpen) yield break;
-            cctv.Glitch(duration, strength);
-        }
-    }
-
-    void Pulse(float duration, float strength)
-    {
-        if (cctv) cctv.Glitch(duration, strength);
-    }
-
-    void OpenDoorAjar()
-    {
-        if (!door || doorMoved || door.IsOpen) return;
-        doorMoved = true;
-        door.MoveTo(Mathf.Sign(door.openAngle) * 14f, 1.6f);
-    }
-
-    void Show(int feed, float distance, float side, bool revisit)
-    {
-        GameObject g = Pick(feed, revisit);
-        if (!g) return;
-        if (active && active != g) active.SetActive(false);
-
-        g.SetActive(false);
-        flow.PlaceFigure(g, feed, distance, side);
-        g.SetActive(true);
-        active = g;
-    }
-
-    GameObject Pick(int feed, bool revisit)
-    {
-        CctvEvent[] events = flow.cctvEvents;
-        if (events != null)
-        {
-            GameObject g = Find(events, feed, true, revisit);
-            if (g) return g;
-            g = Find(events, feed, false, revisit);
-            if (g) return g;
-        }
-        return pool.Count > 0 ? pool[0] : null;
-    }
-
-    static GameObject Find(CctvEvent[] events, int feed, bool sameNight, bool revisit)
-    {
-        foreach (CctvEvent e in events)
-        {
-            if (e.feed != feed) continue;
-            if (sameNight && e.night != GameState.Night) continue;
-            GameObject g = revisit && e.figureRevisit ? e.figureRevisit : (e.figureFirst ? e.figureFirst : e.figureRevisit);
-            if (g) return g;
-        }
-        return null;
+        if (entity) entity.SetActive(false);
     }
 }
