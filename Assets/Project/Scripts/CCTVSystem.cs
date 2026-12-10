@@ -51,6 +51,7 @@ public class CCTVSystem : MonoBehaviour
     [Range(0f, 1f)] public float staticVolume = 0.25f;
 
     public bool IsOpen { get; private set; }
+    public bool GlobalSignalLossActive => globalSignalLoss;
     public int CurrentFeed { get; private set; } = -1;
 
     public event Action Opened;
