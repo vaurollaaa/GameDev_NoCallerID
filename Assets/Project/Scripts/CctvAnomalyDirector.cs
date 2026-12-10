@@ -11,6 +11,7 @@ public class CctvAnomalyDirector : MonoBehaviour
     int night3Stage;
     bool night2LeftFigureForCamera2;
     bool night2VisitedCamera1AfterMove;
+    const float lensScareDistance = 1.4f;
 
     public int Night2Stage => night2Stage;
     public int Night3Stage => night3Stage;
@@ -182,6 +183,11 @@ public class CctvAnomalyDirector : MonoBehaviour
             night3Stage = 6;
             routine = StartCoroutine(SignalLossAtFeed(1));
         }
+        else if (night3Stage == 7 && feed == 0)
+        {
+            night3Stage = 8;
+            routine = StartCoroutine(LensScareAtFeed(0));
+        }
     }
 
     IEnumerator FlickerAtFeed(int feed, float distance, int flickers)
@@ -205,6 +211,30 @@ public class CctvAnomalyDirector : MonoBehaviour
 
         flow.PlaceFigure(entity, feed, distance, 0f);
         entity.SetActive(true);
+    }
+
+    IEnumerator LensScareAtFeed(int feed)
+    {
+        if (!entity || !cctv || cctv.feeds == null || feed < 0
+            || feed >= cctv.feeds.Length || !cctv.feeds[feed].camera)
+            yield break;
+
+        flow.PlaceFigure(entity, feed, flow.night3DistanceClose, 0f);
+        entity.SetActive(true);
+        yield return new WaitForSeconds(1.4f);
+
+        cctv.Glitch(0.2f, 0.6f);
+        entity.SetActive(false);
+        yield return new WaitForSeconds(0.45f);
+
+        flow.PlaceFigure(entity, feed, lensScareDistance, 0f);
+        entity.SetActive(true);
+        cctv.Glitch(0.8f, 1f);
+        flow.PlaySfx(flow.jumpscareClip);
+        yield return new WaitForSeconds(0.6f);
+
+        entity.SetActive(false);
+        cctv.TriggerGlobalSignalLoss(1.5f);
     }
 
     IEnumerator SignalLossAtFeed(int feed)
