@@ -142,12 +142,12 @@ public class CctvAnomalyDirector : MonoBehaviour
         if (night2Stage == 0 && flow.HasSeenCctvFeed(0) && flow.HasSeenCctvFeed(1))
         {
             night2Stage = 1;
-            routine = StartCoroutine(FlickerAtFeed(2, flow.night2DistanceFirst, 3, false));
+            routine = StartCoroutine(FlickerAtFeed(2, flow.night2DistanceFirst, 3));
         }
         else if (night2Stage == 1 && night2LeftFigureForCamera2)
         {
             night2Stage = 2;
-            routine = StartCoroutine(FlickerAtFeed(2, flow.night2DistanceRevisit, 3, false));
+            routine = StartCoroutine(FlickerAtFeed(2, flow.night2DistanceRevisit, 3));
         }
         else if (night2Stage == 2 && night2VisitedCamera1AfterMove)
         {
@@ -162,7 +162,7 @@ public class CctvAnomalyDirector : MonoBehaviour
         if (night3Stage == 0 && oldFeed < 0 && feed == 0)
         {
             night3Stage = 1;
-            routine = StartCoroutine(FlickerAtFeed(0, flow.night3DistanceFirst, 4, false));
+            routine = StartCoroutine(FlickerAtFeed(0, flow.night3DistanceFirst, 4));
         }
         else if (night3Stage == 1 && oldFeed == 0 && feed == 1)
         {
@@ -171,7 +171,7 @@ public class CctvAnomalyDirector : MonoBehaviour
         else if (night3Stage == 2 && feed == 0 && (oldFeed == 1 || oldFeed < 0))
         {
             night3Stage = 3;
-            routine = StartCoroutine(FlickerAtFeed(0, flow.night3DistanceRevisit, 4, false));
+            routine = StartCoroutine(FlickerAtFeed(0, flow.night3DistanceRevisit, 4));
         }
         else if (night3Stage == 4 && oldFeed < 0 && feed == 0)
         {
@@ -180,25 +180,17 @@ public class CctvAnomalyDirector : MonoBehaviour
         else if (night3Stage == 5 && oldFeed == 0 && feed == 1)
         {
             night3Stage = 6;
-            routine = StartCoroutine(FlickerAtFeed(1, flow.night3DistanceClose, 4, true));
+            routine = StartCoroutine(SignalLossAtFeed(1));
         }
     }
 
-    IEnumerator FlickerAtFeed(int feed, float distance, int flickers, bool signalLoss)
+    IEnumerator FlickerAtFeed(int feed, float distance, int flickers)
     {
         if (!entity || !cctv || cctv.feeds == null || feed < 0
             || feed >= cctv.feeds.Length || !cctv.feeds[feed].camera)
             yield break;
 
-        if (signalLoss)
-        {
-            cctv.Glitch(0.7f, 1f);
-            flow.PlayStaticCue();
-        }
-        else
-        {
-            cctv.Glitch(0.35f, 0.75f);
-        }
+        cctv.Glitch(0.35f, 0.75f);
 
         for (int i = 0; i < flickers; i++)
         {
@@ -213,8 +205,18 @@ public class CctvAnomalyDirector : MonoBehaviour
 
         flow.PlaceFigure(entity, feed, distance, 0f);
         entity.SetActive(true);
-        if (signalLoss)
-            cctv.TriggerGlobalSignalLoss(0.8f);
+    }
+
+    IEnumerator SignalLossAtFeed(int feed)
+    {
+        if (!cctv || cctv.feeds == null || feed < 0
+            || feed >= cctv.feeds.Length || !cctv.feeds[feed].camera)
+            yield break;
+
+        cctv.Glitch(0.7f, 1f);
+        flow.PlayStaticCue();
+        cctv.TriggerGlobalSignalLoss(1.2f);
+        yield return null;
     }
 
     void ShowAt(Vector3 position, Vector3 lookAt)
