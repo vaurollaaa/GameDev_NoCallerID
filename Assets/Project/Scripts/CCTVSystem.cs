@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -81,6 +82,8 @@ public class CCTVSystem : MonoBehaviour
     TMP_Text hintText;
     TMP_Text signalText;
     bool signalLoss;
+    bool globalSignalLoss;
+    Coroutine globalSignalLossRoutine;
     AudioSource sfx;
     AudioSource loop;
 
@@ -269,6 +272,7 @@ public class CCTVSystem : MonoBehaviour
         if (staticLoop) { loop.volume = staticVolume; loop.Play(); }
 
         CurrentFeed = -1;
+        CancelGlobalSignalLoss();
         SetSignalLoss(false);
         SetFeed(0, false);
         Opened?.Invoke();
@@ -298,6 +302,7 @@ public class CCTVSystem : MonoBehaviour
         IsOpen = false;
         closing = false;
         CurrentFeed = -1;
+        CancelGlobalSignalLoss();
         SetSignalLoss(false);
         Closed?.Invoke();
     }
@@ -313,8 +318,41 @@ public class CCTVSystem : MonoBehaviour
     // Tulisan "SINYAL HILANG / NO SIGNAL" di tengah layar (kamera yang sinyalnya terganggu)
     public void SetSignalLoss(bool on)
     {
-        signalLoss = on;
-        if (signalText) signalText.gameObject.SetActive(on);
+        signalLoss = on || globalSignalLoss;
+        if (signalText) signalText.gameObject.SetActive(signalLoss);
+    }
+
+    public void TriggerGlobalSignalLoss(float duration)
+    {
+        if (!IsOpen) return;
+
+        CancelGlobalSignalLoss();
+        globalSignalLoss = true;
+        foreach (CctvFeed feed in feeds)
+            if (feed.camera) feed.camera.enabled = false;
+        if (feedImage) feedImage.color = Color.black;
+        SetSignalLoss(true);
+        globalSignalLossRoutine = StartCoroutine(EndGlobalSignalLoss(duration));
+    }
+
+    IEnumerator EndGlobalSignalLoss(float duration)
+    {
+        yield return new WaitForSeconds(duration);
+        globalSignalLoss = false;
+        if (IsOpen && CurrentFeed >= 0 && CurrentFeed < feeds.Length && feeds[CurrentFeed].camera)
+            feeds[CurrentFeed].camera.enabled = true;
+        if (feedImage) feedImage.color = Color.white;
+        SetSignalLoss(false);
+        globalSignalLossRoutine = null;
+    }
+
+    void CancelGlobalSignalLoss()
+    {
+        if (globalSignalLossRoutine != null)
+            StopCoroutine(globalSignalLossRoutine);
+        globalSignalLossRoutine = null;
+        globalSignalLoss = false;
+        if (feedImage) feedImage.color = Color.white;
     }
 
     public void Glitch(float duration = 0.45f, float strength = 0.7f)
@@ -346,9 +384,10 @@ public class CCTVSystem : MonoBehaviour
 
         if (old >= 0 && feeds[old].camera) feeds[old].camera.enabled = false;
         CurrentFeed = index;
-        if (feeds[index].camera) feeds[index].camera.enabled = true;
+        if (feeds[index].camera) feeds[index].camera.enabled = !globalSignalLoss;
 
-        SetSignalLoss(false);
+        SetSignalLoss(globalSignalLoss);
+        if (feedImage) feedImage.color = globalSignalLoss ? Color.black : Color.white;
         RefreshTexts();
 
         if (withStatic)
