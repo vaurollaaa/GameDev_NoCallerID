@@ -9,7 +9,7 @@ public class MainMenu : MonoBehaviour
 {
     public GameObject panelHowTo;
     public RectTransform logoUMN;
-    public string gameSceneName = "NoCallerID";
+    public string gameSceneName = "Night1";
     public string backdropSceneName = "NoCallerID";
     public Camera backdropCamera;
     public GameObject staticBackground;
@@ -50,6 +50,7 @@ public class MainMenu : MonoBehaviour
     TMP_Text settingsTitle;
     TMP_Text musicVolumeValue;
     TMP_Text sfxVolumeValue;
+    TMP_Text continueLabel;
 
     void Start()
     {
@@ -65,8 +66,10 @@ public class MainMenu : MonoBehaviour
         }
         AnimateUMNLogo();
         nextFlicker = Time.time + Random.Range(2f, 5f);
+        GameState.LoadProgress();
         BuildLanguageButton();
         BuildSettingsUI();
+        BuildContinueButton();
         Loc.Changed += OnLanguageChanged;
         StartAmbience();
         StartPhone();
@@ -351,6 +354,98 @@ public class MainMenu : MonoBehaviour
 
     void OnLanguageChanged() => refreshLanguage?.Invoke();
 
+    void BuildContinueButton()
+    {
+        if (!GameState.HasSavedProgress) return;
+
+        Transform playTransform = transform.Find("Btn_Play");
+        Button playButton = playTransform ? playTransform.GetComponent<Button>() : null;
+        RectTransform playRect = playButton ? (RectTransform)playButton.transform : null;
+        Transform parent = playButton ? playButton.transform.parent : transform;
+
+        GameObject buttonObject = new GameObject("Btn_Continue", typeof(RectTransform), typeof(Image), typeof(Button));
+        buttonObject.transform.SetParent(parent, false);
+        RectTransform continueRect = (RectTransform)buttonObject.transform;
+        if (playRect)
+        {
+            continueRect.anchorMin = playRect.anchorMin;
+            continueRect.anchorMax = playRect.anchorMax;
+            continueRect.pivot = playRect.pivot;
+            continueRect.sizeDelta = playRect.sizeDelta;
+            continueRect.anchoredPosition = playRect.anchoredPosition + new Vector2(0f, -90f);
+            playRect.anchoredPosition += new Vector2(0f, 45f);
+        }
+        else
+        {
+            continueRect.anchorMin = continueRect.anchorMax = new Vector2(0f, 0.5f);
+            continueRect.pivot = new Vector2(0f, 0.5f);
+            continueRect.sizeDelta = new Vector2(420f, 70f);
+            continueRect.anchoredPosition = new Vector2(140f, -250f);
+        }
+
+        Image image = buttonObject.GetComponent<Image>();
+        image.color = playButton && playButton.image
+            ? playButton.image.color
+            : new Color(0.08f, 0.08f, 0.08f, 0.9f);
+        Button button = buttonObject.GetComponent<Button>();
+        button.targetGraphic = image;
+        if (playButton)
+        {
+            button.transition = playButton.transition;
+            button.colors = playButton.colors;
+        }
+        button.onClick.AddListener(OnContinue);
+
+        continueLabel = CreateSettingsText("Label", buttonObject.transform, "", 26f);
+        StretchSettingsRect((RectTransform)continueLabel.transform);
+        refreshLanguage += RefreshContinueLabel;
+        RefreshContinueLabel();
+
+        ShiftMenuButton("Btn_HowTo", -90f);
+        ShiftMenuButton("Btn_Quit", -90f);
+    }
+
+    void ShiftMenuButton(string objectName, float offset)
+    {
+        Transform button = transform.Find(objectName);
+        if (!button) return;
+        RectTransform rect = button as RectTransform;
+        if (rect) rect.anchoredPosition += new Vector2(0f, offset);
+    }
+
+    void RefreshContinueLabel()
+    {
+        if (continueLabel)
+            continueLabel.text = Loc.Language == Loc.English
+                ? "CONTINUE NIGHT " + GameState.Night
+                : "LANJUTKAN MALAM " + GameState.Night;
+    }
+
+    void OnContinue()
+    {
+        if (leaving) return;
+        leaving = true;
+        StartCoroutine(ContinueRoutine());
+    }
+
+    IEnumerator ContinueRoutine()
+    {
+        Time.timeScale = 1f;
+        if (fog) fog.StopFog();
+        StopPhone();
+        if (ambienceSource)
+            yield return StartCoroutine(FadeAmbience(0f, ambienceFadeOut, true));
+
+        if (!GameState.LoadProgress())
+        {
+            Debug.LogWarning("Continue was requested, but no valid saved progress is available.");
+            leaving = false;
+            yield break;
+        }
+
+        SceneLoader.LoadNight(GameState.Night);
+    }
+
     TMP_FontAsset MenuFont()
     {
         foreach (TMP_Text text in GetComponentsInChildren<TMP_Text>(true))
@@ -597,7 +692,8 @@ public class MainMenu : MonoBehaviour
         if (ambienceSource)
             yield return StartCoroutine(FadeAmbience(0f, ambienceFadeOut, true));
         GameState.NewGame();
-        SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
+        GameState.SaveProgress();
+        SceneLoader.LoadNight(1);
     }
 
     public void OnHowTo() => panelHowTo.SetActive(true);

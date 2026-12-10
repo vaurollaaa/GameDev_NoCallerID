@@ -9,11 +9,20 @@ EditorBuildSettings:
     path: Assets/Scenes/MainMenu.unity
     guid: 0e967bcef2720aa4691a04dc38c267f7
   - enabled: 1
-    path: Assets/Scenes/NoCallerID.unity
-    guid: 39ae99b54e7ff0345b72a9a40294fc7a
+    path: Assets/Scenes/Night1.unity
+    guid: 5af8e407f30c4d35b2d8afc2c01a1101
+  - enabled: 1
+    path: Assets/Scenes/Night2.unity
+    guid: 5af8e407f30c4d35b2d8afc2c01a1102
+  - enabled: 1
+    path: Assets/Scenes/Night3.unity
+    guid: 5af8e407f30c4d35b2d8afc2c01a1103
   - enabled: 1
     path: Assets/Scenes/ResultScene.unity
     guid: 13a82b04d22e1044fa813a7ba9940666
+  - enabled: 0
+    path: Assets/Scenes/NoCallerID.unity
+    guid: 39ae99b54e7ff0345b72a9a40294fc7a
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

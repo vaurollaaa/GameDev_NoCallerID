@@ -1,10 +1,30 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 public static class GameState
 {
     public const int MaxShield = 3;
     public const int TotalNights = 3;
     static readonly int[] callsPerNight = { 3, 1, 1 };
+    const string ProgressKey = "NoCallerID.Progress.v1";
+
+    [System.Serializable]
+    sealed class ProgressData
+    {
+        public int night;
+        public int shield;
+        public int score;
+        public int correct;
+        public int dreamsThisNight;
+        public bool expeditionDone;
+        public bool wakeAtDesk;
+        public bool resumeNextNight;
+        public bool nightMarked;
+        public int scoreAtNightStart;
+        public int correctAtNightStart;
+        public int historyAtNightStart;
+        public List<CallRecord> history;
+    }
 
     public static int Night = 1;
     public static int Shield = MaxShield;
@@ -23,6 +43,7 @@ public static class GameState
 
     public static int NightCorrect => Correct - correctAtNightStart;
     public static bool IsLastNight => Night >= TotalNights;
+    public static bool HasSavedProgress => PlayerPrefs.HasKey(ProgressKey);
     public static int CallCount => callsPerNight[Night - 1];
     public static int TotalCallCount
     {
@@ -46,18 +67,18 @@ public static class GameState
         return true;
     }
 
-    public static int FirstCallIndex
+    public static int FirstCallIndex => FirstCallIndexFor(Night);
+
+    static int FirstCallIndexFor(int night)
     {
-        get
-        {
-            int n = 0;
-            for (int i = 0; i < Night - 1; i++) n += callsPerNight[i];
-            return n;
-        }
+        int n = 0;
+        for (int i = 0; i < night - 1; i++) n += callsPerNight[i];
+        return n;
     }
 
     public static void NewGame()
     {
+        ClearSavedProgress();
         Night = 1;
         Shield = MaxShield;
         Score = 0;
@@ -68,6 +89,81 @@ public static class GameState
         ResumeNextNight = false;
         History.Clear();
         nightMarked = false;
+        scoreAtNightStart = 0;
+        correctAtNightStart = 0;
+        historyAtNightStart = 0;
+    }
+
+    public static void SaveProgress()
+    {
+        ProgressData data = new ProgressData
+        {
+            night = Night,
+            shield = Shield,
+            score = Score,
+            correct = Correct,
+            dreamsThisNight = DreamsThisNight,
+            expeditionDone = ExpeditionDone,
+            wakeAtDesk = WakeAtDesk,
+            resumeNextNight = ResumeNextNight,
+            nightMarked = nightMarked,
+            scoreAtNightStart = scoreAtNightStart,
+            correctAtNightStart = correctAtNightStart,
+            historyAtNightStart = historyAtNightStart,
+            history = new List<CallRecord>(History)
+        };
+
+        PlayerPrefs.SetString(ProgressKey, JsonUtility.ToJson(data));
+        PlayerPrefs.Save();
+    }
+
+    public static bool LoadProgress()
+    {
+        if (!HasSavedProgress) return false;
+
+        ProgressData data = JsonUtility.FromJson<ProgressData>(PlayerPrefs.GetString(ProgressKey));
+        if (data == null || data.night < 1 || data.night > TotalNights
+            || data.shield < 0 || data.shield > MaxShield
+            || data.score < 0 || data.correct < 0
+            || data.dreamsThisNight < 0
+            || data.history == null || data.history.Count < FirstCallIndexFor(data.night)
+            || data.history.Count > TotalCallCount
+            || data.historyAtNightStart < 0 || data.historyAtNightStart > data.history.Count)
+        {
+            Debug.LogWarning("Saved game progress is invalid and has been cleared.");
+            ClearSavedProgress();
+            return false;
+        }
+
+        for (int i = 0; i < data.history.Count; i++)
+        {
+            if (data.history[i].index == i) continue;
+            Debug.LogWarning("Saved game call history is invalid and has been cleared.");
+            ClearSavedProgress();
+            return false;
+        }
+
+        Night = data.night;
+        Shield = data.shield;
+        Score = data.score;
+        Correct = data.correct;
+        DreamsThisNight = data.dreamsThisNight;
+        ExpeditionDone = data.expeditionDone;
+        WakeAtDesk = data.wakeAtDesk;
+        ResumeNextNight = data.resumeNextNight;
+        nightMarked = data.nightMarked;
+        scoreAtNightStart = data.scoreAtNightStart;
+        correctAtNightStart = data.correctAtNightStart;
+        historyAtNightStart = data.historyAtNightStart;
+        History.Clear();
+        History.AddRange(data.history);
+        return true;
+    }
+
+    public static void ClearSavedProgress()
+    {
+        PlayerPrefs.DeleteKey(ProgressKey);
+        PlayerPrefs.Save();
     }
 
     public static void MarkNightStartOnce()
