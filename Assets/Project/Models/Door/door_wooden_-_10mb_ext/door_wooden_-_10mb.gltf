@@ -1,0 +1,753 @@
+{
+  "asset": {
+    "generator": "glTF-Transform v4.5.1",
+    "version": "2.0",
+    "extras": {
+      "author": "Mehdi Shahsavan (https://sketchfab.com/ahmagh2e)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/door-wooden-10mb-0528ce86ab2249a2b7336205f01704e6",
+      "title": "Door Wooden - 10MB"
+    }
+  },
+  "accessors": [
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1209,
+      "max": [
+        129.84381103515625,
+        280.1513977050781,
+        16.28411102294922
+      ],
+      "min": [
+        -7.789058685302734,
+        3.007825238876549e-11,
+        -27.79083824157715
+      ],
+      "bufferView": 0,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1209,
+      "bufferView": 0,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 1209,
+      "bufferView": 0,
+      "byteOffset": 24
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 1209,
+      "bufferView": 0,
+      "byteOffset": 40
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5125,
+      "count": 4806,
+      "bufferView": 1,
+      "byteOffset": 0
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5125,
+      "count": 13368,
+      "bufferView": 1,
+      "byteOffset": 19224
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5125,
+      "count": 6,
+      "bufferView": 1,
+      "byteOffset": 72696
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5125,
+      "count": 4806,
+      "bufferView": 1,
+      "byteOffset": 72720
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5125,
+      "count": 13368,
+      "bufferView": 1,
+      "byteOffset": 91944
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5125,
+      "count": 6,
+      "bufferView": 1,
+      "byteOffset": 145416
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 3241,
+      "max": [
+        122.1658706665039,
+        267.15533447265625,
+        9.769165992736816
+      ],
+      "min": [
+        -0.7705255150794983,
+        1.156141848923653e-10,
+        -21.503305435180664
+      ],
+      "bufferView": 2,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 3241,
+      "bufferView": 2,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 3241,
+      "bufferView": 2,
+      "byteOffset": 24
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 3241,
+      "bufferView": 2,
+      "byteOffset": 40
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 4,
+      "max": [
+        45.810569763183594,
+        132.5233612060547,
+        4.05736616789572e-15
+      ],
+      "min": [
+        -45.810569763183594,
+        1.4210854715202004e-14,
+        -4.05736616789572e-15
+      ],
+      "bufferView": 3,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 4,
+      "bufferView": 3,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 4,
+      "bufferView": 3,
+      "byteOffset": 24
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1209,
+      "max": [
+        129.84381103515625,
+        280.1513977050781,
+        16.28411102294922
+      ],
+      "min": [
+        -7.789058685302734,
+        3.007825238876549e-11,
+        -27.79083824157715
+      ],
+      "bufferView": 4,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1209,
+      "bufferView": 4,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 1209,
+      "bufferView": 4,
+      "byteOffset": 24
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 1209,
+      "bufferView": 4,
+      "byteOffset": 40
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 3241,
+      "max": [
+        122.1658706665039,
+        267.15533447265625,
+        9.769165992736816
+      ],
+      "min": [
+        -0.7705255150794983,
+        1.156141848923653e-10,
+        -21.503305435180664
+      ],
+      "bufferView": 5,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 3241,
+      "bufferView": 5,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 3241,
+      "bufferView": 5,
+      "byteOffset": 24
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 3241,
+      "bufferView": 5,
+      "byteOffset": 40
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 4,
+      "max": [
+        45.810569763183594,
+        132.5233612060547,
+        4.05736616789572e-15
+      ],
+      "min": [
+        -45.810569763183594,
+        1.4210854715202004e-14,
+        -4.05736616789572e-15
+      ],
+      "bufferView": 6,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 4,
+      "bufferView": 6,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 4,
+      "bufferView": 6,
+      "byteOffset": 24
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 58032,
+      "byteStride": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 58032,
+      "byteLength": 145440,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 203472,
+      "byteLength": 155568,
+      "byteStride": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 359040,
+      "byteLength": 128,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 359168,
+      "byteLength": 58032,
+      "byteStride": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 417200,
+      "byteLength": 155568,
+      "byteStride": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 572768,
+      "byteLength": 128,
+      "byteStride": 32,
+      "target": 34962
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    },
+    {
+      "source": 2,
+      "sampler": 0
+    },
+    {
+      "source": 1,
+      "sampler": 0
+    },
+    {
+      "source": 3,
+      "sampler": 0
+    },
+    {
+      "source": 5,
+      "sampler": 0
+    },
+    {
+      "source": 4,
+      "sampler": 0
+    },
+    {
+      "source": 6,
+      "sampler": 0
+    },
+    {
+      "source": 7,
+      "sampler": 0
+    },
+    {
+      "source": 8,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/png",
+      "uri": "baseColor_1.png"
+    },
+    {
+      "mimeType": "image/png",
+      "uri": "metallicRoughness_1.png"
+    },
+    {
+      "mimeType": "image/png",
+      "uri": "normal_1.png"
+    },
+    {
+      "mimeType": "image/png",
+      "uri": "baseColor_2.png"
+    },
+    {
+      "mimeType": "image/png",
+      "uri": "metallicRoughness_2.png"
+    },
+    {
+      "mimeType": "image/png",
+      "uri": "normal_2.png"
+    },
+    {
+      "mimeType": "image/png",
+      "uri": "baseColor_3.png"
+    },
+    {
+      "mimeType": "image/png",
+      "uri": "metallicRoughness_3.png"
+    },
+    {
+      "mimeType": "image/png",
+      "uri": "transmission_1.png"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "door_wooden_-_10mb.bin",
+      "byteLength": 572896
+    }
+  ],
+  "materials": [
+    {
+      "name": "material",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1
+      }
+    },
+    {
+      "name": "door",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 3
+        },
+        "metallicRoughnessTexture": {
+          "index": 5
+        }
+      },
+      "normalTexture": {
+        "index": 4
+      }
+    },
+    {
+      "name": "glass",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 6
+        },
+        "metallicRoughnessTexture": {
+          "index": 7
+        }
+      },
+      "extensions": {
+        "KHR_materials_transmission": {
+          "transmissionFactor": 1,
+          "transmissionTexture": {
+            "index": 8
+          }
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "F_F_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 1,
+            "POSITION": 0,
+            "TANGENT": 2,
+            "TEXCOORD_0": 3
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 4
+        }
+      ]
+    },
+    {
+      "name": "Door_door_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 11,
+            "POSITION": 10,
+            "TANGENT": 12,
+            "TEXCOORD_0": 13
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 5
+        }
+      ]
+    },
+    {
+      "name": "glass_glass_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 15,
+            "POSITION": 14,
+            "TEXCOORD_0": 16
+          },
+          "mode": 4,
+          "material": 2,
+          "indices": 6
+        }
+      ]
+    },
+    {
+      "name": "F_2_F_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 18,
+            "POSITION": 17,
+            "TANGENT": 19,
+            "TEXCOORD_0": 20
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 7
+        }
+      ]
+    },
+    {
+      "name": "Door_2_door_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 22,
+            "POSITION": 21,
+            "TANGENT": 23,
+            "TEXCOORD_0": 24
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 8
+        }
+      ]
+    },
+    {
+      "name": "glass_2_glass_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 26,
+            "POSITION": 25,
+            "TEXCOORD_0": 27
+          },
+          "mode": 4,
+          "material": 2,
+          "indices": 9
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Sketchfab_model",
+      "rotation": [
+        -0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+      ],
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "2d77b820bd9547738f801b9eb60c82c7.fbx",
+      "rotation": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+      ],
+      "scale": [
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582
+      ],
+      "children": [
+        2
+      ]
+    },
+    {
+      "name": "RootNode",
+      "children": [
+        3,
+        5,
+        12
+      ]
+    },
+    {
+      "name": "CINEMA_4D_Editor",
+      "translation": [
+        -50.05977249145508,
+        216.05569458007812,
+        -726.8547973632812
+      ],
+      "rotation": [
+        0.018211364603277255,
+        -0.7737359526151197,
+        -0.0149005461941248,
+        0.6330710825437982
+      ],
+      "children": [
+        4
+      ]
+    },
+    {
+      "name": "Object_4"
+    },
+    {
+      "name": "01",
+      "translation": [
+        -147.54432678222656,
+        43.795352935791016,
+        3.91137957572937
+      ],
+      "children": [
+        6,
+        8,
+        10
+      ]
+    },
+    {
+      "name": "F",
+      "translation": [
+        -20.53207778930664,
+        -43.795352935791016,
+        1.955689787864685
+      ],
+      "children": [
+        7
+      ]
+    },
+    {
+      "name": "F_F_0",
+      "mesh": 0
+    },
+    {
+      "name": "Door",
+      "translation": [
+        -20.53207778930664,
+        -39.17889404296875,
+        1.955689787864685
+      ],
+      "children": [
+        9
+      ]
+    },
+    {
+      "name": "Door_door_0",
+      "mesh": 1
+    },
+    {
+      "name": "glass",
+      "translation": [
+        41.06415557861328,
+        82.97425079345703,
+        -3.91137957572937
+      ],
+      "children": [
+        11
+      ]
+    },
+    {
+      "name": "glass_glass_0",
+      "mesh": 2
+    },
+    {
+      "name": "02",
+      "translation": [
+        -350.2573547363281,
+        43.795352935791016,
+        3.91137957572937
+      ],
+      "children": [
+        13,
+        15
+      ]
+    },
+    {
+      "name": "F_2",
+      "translation": [
+        -20.53207778930664,
+        -43.795352935791016,
+        1.955689787864685
+      ],
+      "children": [
+        14
+      ]
+    },
+    {
+      "name": "F_2_F_0",
+      "mesh": 3
+    },
+    {
+      "name": "Door_2",
+      "translation": [
+        -20.53207778930664,
+        -39.17889404296875,
+        1.955689787864685
+      ],
+      "rotation": [
+        0,
+        -0.4728823919375773,
+        0,
+        0.8811255548418713
+      ],
+      "children": [
+        16,
+        17
+      ]
+    },
+    {
+      "name": "Door_2_door_0",
+      "mesh": 4
+    },
+    {
+      "name": "glass_2",
+      "translation": [
+        61.59623718261719,
+        122.15314483642578,
+        -5.867069244384766
+      ],
+      "children": [
+        18
+      ]
+    },
+    {
+      "name": "glass_2_glass_0",
+      "mesh": 5
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Sketchfab_Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "KHR_materials_transmission"
+  ]
+}
