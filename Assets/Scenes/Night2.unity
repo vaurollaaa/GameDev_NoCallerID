@@ -14127,33 +14127,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: -6689036041284674117, guid: 8e9e39953e3ef25459dc946b411e1535, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1042223358}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: -5645937942226959685, guid: 8e9e39953e3ef25459dc946b411e1535, type: 3}
 --- !u!4 &1042223356 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2774220344278030320, guid: 8e9e39953e3ef25459dc946b411e1535, type: 3}
   m_PrefabInstance: {fileID: 1042223355}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &1042223357 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: -6689036041284674117, guid: 8e9e39953e3ef25459dc946b411e1535, type: 3}
-  m_PrefabInstance: {fileID: 1042223355}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1042223358
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1042223357}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 752b31fc07c88ce4dbe814688a957ab5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SizeCheck
 --- !u!1 &1045535877
 GameObject:
   m_ObjectHideFlags: 0
@@ -14662,33 +14642,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: -6689036041284674117, guid: 8e9e39953e3ef25459dc946b411e1535, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1071723378}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: -5645937942226959685, guid: 8e9e39953e3ef25459dc946b411e1535, type: 3}
 --- !u!4 &1071723376 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2774220344278030320, guid: 8e9e39953e3ef25459dc946b411e1535, type: 3}
   m_PrefabInstance: {fileID: 1071723375}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &1071723377 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: -6689036041284674117, guid: 8e9e39953e3ef25459dc946b411e1535, type: 3}
-  m_PrefabInstance: {fileID: 1071723375}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1071723378
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1071723377}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 752b31fc07c88ce4dbe814688a957ab5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SizeCheck
 --- !u!1 &1076738075
 GameObject:
   m_ObjectHideFlags: 0
@@ -27588,10 +27548,10 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 0.8117647, g: 0.8901961, b: 1, a: 1}
-  m_Intensity: 15
+  m_Intensity: 21
   m_Range: 10
-  m_SpotAngle: 129.66162
-  m_InnerSpotAngle: 47.66166
+  m_SpotAngle: 125.65976
+  m_InnerSpotAngle: 43.659786
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
     m_Type: 2
@@ -27651,7 +27611,7 @@ Transform:
   m_GameObject: {fileID: 1957836894}
   serializedVersion: 2
   m_LocalRotation: {x: 0.2726689, y: -0.23616324, z: 0.06923386, w: 0.9300996}
-  m_LocalPosition: {x: 2.0192199, y: 0.74800014, z: -4.183359}
+  m_LocalPosition: {x: 3.22, y: 1.401, z: -4.7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
