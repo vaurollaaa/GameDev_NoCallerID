@@ -22,6 +22,19 @@ public partial class PhoneCallManager : MonoBehaviour
         yield return StartCoroutine(MoveCamera(phoneViewPoint.position, phoneViewPoint.rotation, 0.6f));
 
         ResetButtons();
+        if (panelCall)
+        {
+            CanvasGroup panelGroup = panelCall.GetComponent<CanvasGroup>();
+            if (panelGroup)
+            {
+                panelGroup.alpha = 1f;
+                panelGroup.interactable = true;
+                panelGroup.blocksRaycasts = true;
+            }
+        }
+        if (btnGive) btnGive.interactable = true;
+        if (btnVerify) btnVerify.interactable = true;
+        if (btnClose) btnClose.interactable = true;
         SetButtonLabels(index);
         callerText.text = CallerLabel(index);
         tipText.gameObject.SetActive(false);

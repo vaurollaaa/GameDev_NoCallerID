@@ -27326,7 +27326,6 @@ MonoBehaviour:
   requireLookAt: 1
   requiresSitting: 1
   playerScript: {fileID: 0}
-  aimPadding: 0.1
 --- !u!65 &1332150600
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -46250,7 +46249,6 @@ MonoBehaviour:
   requireLookAt: 1
   requiresSitting: 0
   playerScript: {fileID: 0}
-  aimPadding: 0.1
 --- !u!65 &1728891208
 BoxCollider:
   m_ObjectHideFlags: 0

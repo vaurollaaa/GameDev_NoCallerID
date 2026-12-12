@@ -35,6 +35,10 @@ public class ExpeditionQuest : MonoBehaviour
     public TMP_Text lineText;
     public Button btnShow;
     public Button btnLeave;
+    [Tooltip("Area dialog yang bisa diklik untuk lanjut.")]
+    public Button dialogueNextButton;
+    [Tooltip("Penanda bahwa dialog bisa diklik, misalnya ▼ atau ».")]
+    public TMP_Text dialogueNextIndicator;
     public GameObject panelNotebook;
     public Button[] noteButtons;
     public float openTime = 0.4f;
@@ -44,6 +48,10 @@ public class ExpeditionQuest : MonoBehaviour
     public AudioClip clickClip;
     public AudioClip wrongClip;
     public AudioClip doneClip;
+    [Header("Audio Suara Petugas")]
+    public AudioClip Voice;
+    [Range(0f, 1f)] public float voiceVolume = 1f;
+    [Min(0f)] public float dialogueCharDelay = 0.03f;
 
     [Header("Tata letak panel petugas")]
     [Tooltip("ON = tata letak diatur kode saat Play. OFF = pakai persis yang ada di scene (bebas kamu edit)")]
@@ -52,6 +60,9 @@ public class ExpeditionQuest : MonoBehaviour
     int menuPick = -1;
     int notePick = -1;
     bool solved;
+    bool dialogueNextPressed;
+    bool waitingDialogue;
+    AudioSource voiceSource;
 
     void Awake()
     {
@@ -72,6 +83,7 @@ public class ExpeditionQuest : MonoBehaviour
             int index = i;
             noteButtons[i].onClick.AddListener(() => notePick = index);
         }
+        if (dialogueNextButton) dialogueNextButton.onClick.AddListener(AdvanceDialogue);
     }
 
     [ContextMenu("Apply Officer Layout (Preview di scene)")]
@@ -240,7 +252,7 @@ public class ExpeditionQuest : MonoBehaviour
         ObjectiveBar.Set(() => Loc.T("ark.obj.talkOfficer"));
 
         yield return StartCoroutine(OpenPanel());
-        yield return StartCoroutine(Say(() => Loc.T("officer.greet"), 0.6f));
+        yield return StartCoroutine(Say(() => Loc.T("officer.greet"), 0.6f, Voice));
 
         bool leave = false;
         while (!solved && !leave)
@@ -269,20 +281,22 @@ public class ExpeditionQuest : MonoBehaviour
             if (notePick != Notebook.ResiIndex)
             {
                 if (sfx && wrongClip) sfx.PlayOneShot(wrongClip);
-                yield return StartCoroutine(Say(() => Loc.T("officer.wrong"), 2.2f));
+                yield return StartCoroutine(Say(() => Loc.T("officer.wrong"), 2.2f, Voice));
                 continue;
             }
 
-            yield return StartCoroutine(Say(() => Loc.T("officer.checking", Notebook.Resi), 1.6f));
+            yield return StartCoroutine(Say(() => Loc.T("officer.checking", Notebook.Resi), 1.6f, Voice));
             if (sfx && doneClip) sfx.PlayOneShot(doneClip);
-            yield return StartCoroutine(Say(() => Loc.T("ark.officer.notFound"), 3f));
-            yield return StartCoroutine(Say(() => Loc.T("ark.officer.noPhonePay"), 3.5f));
-            yield return StartCoroutine(Say(() => Loc.T("ark.officer.useOfficial"), 4f));
+            yield return StartCoroutine(Say(() => Loc.T("ark.officer.notFound"), 3f, Voice));
+            yield return StartCoroutine(Say(() => Loc.T("ark.officer.noPhonePay"), 3.5f, Voice));
+            yield return StartCoroutine(Say(() => Loc.T("ark.officer.useOfficial"), 4f, Voice));
             solved = true;
         }
 
         Loc.Changed -= refreshDialogue;
         lineProvider = null;
+        waitingDialogue = false;
+        if (dialogueNextIndicator) dialogueNextIndicator.gameObject.SetActive(false);
         SetMenu(false);
         yield return StartCoroutine(ClosePanel());
 
@@ -294,12 +308,81 @@ public class ExpeditionQuest : MonoBehaviour
 
     Func<string> lineProvider;
 
-    IEnumerator Say(Func<string> text, float hold)
+    IEnumerator Say(Func<string> text, float hold, AudioClip voice = null)
     {
         lineProvider = text;
-        lineText.text = text();
-        yield return new WaitForSeconds(hold);
+        waitingDialogue = true;
+        lineText.text = text() + "  ▼";
+        lineText.maxVisibleCharacters = 0;
+        lineText.ForceMeshUpdate();
+        int characterCount = lineText.textInfo.characterCount;
+        if (voice)
+        {
+            if (!voiceSource)
+            {
+                voiceSource = gameObject.AddComponent<AudioSource>();
+                voiceSource.playOnAwake = false;
+                voiceSource.spatialBlend = 0f;
+            }
+            voiceSource.clip = voice;
+            voiceSource.volume = voiceVolume;
+            voiceSource.Play();
+        }
+
+        if (dialogueNextIndicator) dialogueNextIndicator.gameObject.SetActive(true);
+        dialogueNextPressed = false;
+        float elapsed = 0f;
+        bool skipped = false;
+        for (int visible = 1; visible <= characterCount; visible++)
+        {
+            if (Keyboard.current != null &&
+                (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame))
+                dialogueNextPressed = true;
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && !dialogueNextButton)
+                dialogueNextPressed = true;
+            if (dialogueNextPressed)
+            {
+                skipped = true;
+                break;
+            }
+
+            lineText.maxVisibleCharacters = visible;
+            float charElapsed = 0f;
+            while (charElapsed < dialogueCharDelay)
+            {
+                if ((Keyboard.current != null && (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame))
+                    || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && !dialogueNextButton))
+                {
+                    skipped = true;
+                    break;
+                }
+                charElapsed += Time.deltaTime;
+                yield return null;
+            }
+            if (skipped) break;
+        }
+
+        if (!skipped)
+        {
+            if (voiceSource && voiceSource.isPlaying) voiceSource.Stop();
+            elapsed = 0f;
+            while (elapsed < hold && !dialogueNextPressed)
+            {
+                if (Keyboard.current != null &&
+                    (Keyboard.current.spaceKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame))
+                    dialogueNextPressed = true;
+                if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && !dialogueNextButton)
+                    dialogueNextPressed = true;
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+        }
+        if (voiceSource && voiceSource.isPlaying) voiceSource.Stop();
+        waitingDialogue = false;
+        if (dialogueNextIndicator) dialogueNextIndicator.gameObject.SetActive(false);
     }
+
+    void AdvanceDialogue() => dialogueNextPressed = true;
 
     void RefreshDialogueTexts()
     {
@@ -310,7 +393,7 @@ public class ExpeditionQuest : MonoBehaviour
         if (nameText) nameText.text = Loc.T("officer.name");
         if (noteButtons.Length > Notebook.ResiIndex)
             SetText(noteButtons[Notebook.ResiIndex], Loc.T("ark.note.tracking", Notebook.Resi));
-        if (lineProvider != null && lineText) lineText.text = lineProvider();
+        if (lineProvider != null && lineText) lineText.text = lineProvider() + (waitingDialogue ? "  ▼" : "");
     }
 
     void Click()

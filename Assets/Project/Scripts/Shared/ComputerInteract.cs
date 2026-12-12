@@ -1,0 +1,255 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using TMPro;
+
+[Serializable]
+public class NightWork
+{
+     public bool enabled;
+     public int beforeCall;
+     public float duration = 10f;
+     public string[] startKeys;
+     public string[] doneKeys;
+}
+
+public class ComputerInteract : MonoBehaviour
+{
+     public static ComputerInteract Instance { get; private set; }
+
+     public bool WorkDone { get; private set; }
+     public bool IsWorking => working;
+     public bool CctvAllowed => GameState.Night >= 2;
+     public event Action OnWorkFinished;
+
+     [SerializeField] private Key workKey = Key.E;
+     [SerializeField] private float zoomTime = 1f;
+     [SerializeField] private Transform cameraPoint;
+     [SerializeField] private Behaviour[] lockWhileWorking;
+     [SerializeField] private AudioClip typingClip;
+     [Range(0f, 1f)] [SerializeField] private float typingVolume = 0.6f;
+     [SerializeField] private float promptY = 220f;
+     [SerializeField] private int sortingOrder = 150;
+     [SerializeField] private NightWork[] nights =
+     {
+          new NightWork { enabled = true, beforeCall = 1, duration = 10f,
+               startKeys = new[] { "mono.n1.workStart" }, doneKeys = new string[0] },
+          new NightWork { enabled = false, beforeCall = 0, duration = 10f,
+               startKeys = new string[0], doneKeys = new string[0] },
+          new NightWork { enabled = false, beforeCall = 0, duration = 10f,
+               startKeys = new string[0], doneKeys = new string[0] }
+     };
+
+     private readonly List<Behaviour> locked = new List<Behaviour>();
+     private TMP_Text promptText;
+     private TMP_Text workLabel;
+     private GameObject workRoot;
+     private RectTransform fillRect;
+     private AudioSource typingSource;
+     private bool working;
+     private bool unlocked;
+     private bool uiReady;
+
+     void Awake()
+     {
+          Instance = this;
+          WorkDone = false;
+
+          if (cameraPoint == null)
+               Debug.LogError("ComputerInteract: Camera Point belum diisi", this);
+
+          if (typingClip != null)
+          {
+               typingSource = gameObject.AddComponent<AudioSource>();
+               typingSource.clip = typingClip;
+               typingSource.loop = true;
+               typingSource.playOnAwake = false;
+               typingSource.spatialBlend = 0f;
+               typingSource.volume = typingVolume;
+          }
+     }
+
+     void Start()
+     {
+          BuildUI();
+     }
+
+     NightWork Current()
+     {
+          if (nights == null || nights.Length == 0) return null;
+          return nights[Mathf.Clamp(GameState.Night - 1, 0, nights.Length - 1)];
+     }
+
+     public IEnumerator RequireWork(int callInNight)
+     {
+          NightWork n = Current();
+          if (n == null || !n.enabled || WorkDone || n.beforeCall != callInNight) yield break;
+
+          unlocked = true;
+          ObjectiveBar.Set(() => Loc.T("obj.work"));
+          yield return new WaitUntil(() => WorkDone);
+          unlocked = false;
+          ObjectiveBar.Hide();
+     }
+
+     void BuildUI()
+     {
+          Canvas canvas = RuntimeUI.CreateCanvas("ComputerCanvas", sortingOrder);
+          canvas.transform.SetParent(transform, false);
+
+          promptText = RuntimeUI.CreateText(canvas.transform, "Prompt",
+               new Vector2(0.5f, 0f), new Vector2(0f, promptY), new Vector2(1400f, 80f), 40f, false);
+          promptText.gameObject.SetActive(false);
+
+          workRoot = new GameObject("Work", typeof(RectTransform));
+          workRoot.transform.SetParent(canvas.transform, false);
+          RuntimeUI.Stretch((RectTransform)workRoot.transform, 0f, 0f, 0f, 0f);
+
+          workLabel = RuntimeUI.CreateText(workRoot.transform, "Label",
+               new Vector2(0.5f, 0f), new Vector2(0f, 130f), new Vector2(1000f, 50f), 32f, false);
+          workLabel.text = Loc.T("computer.working");
+
+          Image bar = RuntimeUI.CreateImage(workRoot.transform, "Bar",
+               new Vector2(0.5f, 0f), new Vector2(0f, 90f), new Vector2(700f, 28f),
+               new Color(0.08f, 0.08f, 0.08f, 0.85f));
+
+          RectTransform track = RuntimeUI.CreateRect(bar.transform, "Track",
+               new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+          RuntimeUI.Stretch(track, 4f, 4f, 4f, 4f);
+
+          Image fill = RuntimeUI.CreateImage(track, "Fill",
+               new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero,
+               new Color(0.45f, 0.82f, 0.55f, 1f));
+          fillRect = fill.rectTransform;
+          fillRect.pivot = new Vector2(0f, 0.5f);
+          fillRect.anchorMin = Vector2.zero;
+          fillRect.anchorMax = new Vector2(0f, 1f);
+          fillRect.offsetMin = Vector2.zero;
+          fillRect.offsetMax = Vector2.zero;
+
+          workRoot.SetActive(false);
+          uiReady = true;
+     }
+
+     void Update()
+     {
+          if (!uiReady) return;
+
+          var cctv = CCTVSystem.Instance;
+          bool aiming = cctv != null && cctv.player != null && cctv.player.isSitting && cctv.LookingAtComputer();
+          NightWork n = Current();
+          bool workAvailable = unlocked && n != null && n.enabled && !WorkDone;
+          bool cctvAvailable = CctvAllowed;
+          bool canInteract = aiming && !working && !Busy() && (workAvailable || cctvAvailable);
+          bool canWork = canInteract && workAvailable;
+
+          if (promptText.gameObject.activeSelf != canInteract)
+               promptText.gameObject.SetActive(canInteract);
+
+          if (canInteract)
+          {
+               string s;
+               if (workAvailable && cctvAvailable)
+                    s = Loc.T("computer.work") + "      " + Loc.T("computer.cctv");
+               else if (workAvailable)
+                    s = Loc.T("computer.work");
+               else
+                    s = Loc.T("computer.cctv");
+               if (promptText.text != s) promptText.text = s;
+          }
+
+          var kb = Keyboard.current;
+          if (canWork && kb != null && kb[workKey].wasPressedThisFrame)
+               StartCoroutine(Work());
+     }
+
+     bool Busy()
+     {
+          var phone = PhoneCallManager.Instance;
+          if (phone != null && (phone.IsRinging || phone.InCall)) return true;
+          var cctv = CCTVSystem.Instance;
+          return cctv != null && cctv.IsOpen;
+     }
+
+     void SetFill(float p)
+     {
+          fillRect.anchorMax = new Vector2(Mathf.Clamp01(p), 1f);
+     }
+
+     IEnumerator Work()
+     {
+          if (CameraTransition.Instance == null || cameraPoint == null) yield break;
+
+          NightWork n = Current();
+          working = true;
+          promptText.gameObject.SetActive(false);
+          LockOthers();
+
+          if (InnerMonologue.Instance != null && n != null)
+               InnerMonologue.Instance.ShowMany(n.startKeys);
+
+          yield return CameraTransition.Instance.ZoomIn(cameraPoint, zoomTime);
+
+          workLabel.text = Loc.T("computer.working");
+          SetFill(0f);
+          workRoot.SetActive(true);
+          if (typingSource != null) typingSource.Play();
+
+          float duration = n != null ? n.duration : 10f;
+          float t = 0f;
+          while (t < duration)
+          {
+               t += Time.deltaTime;
+               SetFill(t / duration);
+               yield return null;
+          }
+
+          if (typingSource != null) typingSource.Stop();
+          workRoot.SetActive(false);
+
+          yield return CameraTransition.Instance.ZoomOut(zoomTime);
+
+          UnlockOthers();
+          working = false;
+          WorkDone = true;
+
+          if (InnerMonologue.Instance != null && n != null)
+               InnerMonologue.Instance.ShowMany(n.doneKeys);
+
+          OnWorkFinished?.Invoke();
+     }
+
+     void LockOthers()
+     {
+          locked.Clear();
+          AddLock(lockWhileWorking);
+          AddLock(FindObjectsByType<ChairInteract>(FindObjectsSortMode.None));
+          AddLock(FindObjectsByType<LightSwitch>(FindObjectsSortMode.None));
+          AddLock(FindObjectsByType<DoorInteract>(FindObjectsSortMode.None));
+          foreach (Behaviour b in locked) b.enabled = false;
+     }
+
+     void AddLock<T>(T[] items) where T : Behaviour
+     {
+          if (items == null) return;
+          foreach (T item in items)
+               if (item != null && item.enabled && !locked.Contains(item)) locked.Add(item);
+     }
+
+     void AddLock(Behaviour[] items)
+     {
+          if (items == null) return;
+          foreach (Behaviour b in items)
+               if (b != null && b.enabled && !locked.Contains(b)) locked.Add(b);
+     }
+
+     void UnlockOthers()
+     {
+          foreach (Behaviour b in locked)
+               if (b != null) b.enabled = true;
+          locked.Clear();
+     }
+}

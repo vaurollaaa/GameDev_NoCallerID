@@ -23,6 +23,10 @@ public partial class NightFlow : MonoBehaviour
             yield break;
         }
 
+        busy = true;
+
+        yield return StartCoroutine(NightOutro(finishedNight));
+
         if (fog) fog.StopFog();
         EnsureOverlay(0f);
         ObjectiveBar.Hide();

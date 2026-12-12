@@ -24,6 +24,12 @@ public partial class PhoneCallManager : MonoBehaviour
         }
     }
 
+    IEnumerator WaitWorkFinished()
+    {
+        while (ComputerInteract.Instance != null && ComputerInteract.Instance.IsWorking)
+            yield return null;
+    }
+
     public void BeginGame()
     {
         if (callsEnabled && !ValidateCallConfiguration())
@@ -79,8 +85,12 @@ public partial class PhoneCallManager : MonoBehaviour
 
             for (int i = first; i < last; i++)
             {
+                if (ComputerInteract.Instance != null)
+                    yield return StartCoroutine(ComputerInteract.Instance.RequireWork(i - first));
+
                 yield return new WaitForSeconds(i == first ? firstCallDelay : betweenCallDelay);
                 yield return StartCoroutine(WaitCctvClosed());
+                yield return StartCoroutine(WaitWorkFinished());
                 yield return StartCoroutine(RingUntilAnswered());
 
                 int shieldsBefore = shields;
@@ -108,7 +118,6 @@ public partial class PhoneCallManager : MonoBehaviour
 
             if (GameState.IsLastNight) break;
 
-            EnsureSeatedAtDesk();
             if (NightFlow.Instance != null)
             {
                 yield return StartCoroutine(NightFlow.Instance.NightTransition(GameState.Night));

@@ -10,6 +10,21 @@ public partial class PhoneCallManager : MonoBehaviour
 {
     void Update()
     {
+        var keyboard = Keyboard.current;
+
+        if (choosing && keyboard != null)
+        {
+            if (keyboard.digit1Key.wasPressedThisFrame) Choose(0);
+            else if (keyboard.digit2Key.wasPressedThisFrame) Choose(1);
+            else if (keyboard.digit3Key.wasPressedThisFrame) Choose(2);
+        }
+        else if (currentCall >= 0 && tipText != null && tipText.gameObject.activeSelf && keyboard != null)
+        {
+            if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
+                || keyboard.spaceKey.wasPressedThisFrame)
+                continuePressed = true;
+        }
+
         if (!ringing || answered) return;
 
         bool aimed = LookingAtPhone();

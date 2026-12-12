@@ -14,6 +14,7 @@ public partial class NightFlow : MonoBehaviour
         if (player) player.enabled = false;
         yield return new WaitForSeconds(introBlackHold);
         yield return StartCoroutine(TitleCard(1));
+        if (InnerMonologue.Instance) InnerMonologue.Instance.Show("night.shift1");
         yield return StartCoroutine(Fade(1f, 0f, screenFade));
         if (player) player.enabled = true;
 
@@ -61,6 +62,16 @@ public partial class NightFlow : MonoBehaviour
         ResetCctvTracking();
 
         yield return StartCoroutine(TitleCard(GameState.Night));
+        if (InnerMonologue.Instance)
+        {
+            string line = GameState.Night switch
+            {
+                2 => "night.shift2",
+                3 => "night.shift3",
+                _ => "night.shiftAgain"
+            };
+            InnerMonologue.Instance.Show(line);
+        }
 
         if (HUDManager.Instance) HUDManager.Instance.ShowSeated();
         if (player) player.enabled = true;
