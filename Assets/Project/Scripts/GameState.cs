@@ -12,6 +12,7 @@ public static class GameState
     sealed class ProgressData
     {
         public int night;
+        public int highestUnlockedNight;
         public int shield;
         public int score;
         public int correct;
@@ -27,6 +28,7 @@ public static class GameState
     }
 
     public static int Night = 1;
+    public static int HighestUnlockedNight = 1;
     public static int Shield = MaxShield;
     public static int Score;
     public static int Correct;
@@ -80,6 +82,7 @@ public static class GameState
     {
         ClearSavedProgress();
         Night = 1;
+        HighestUnlockedNight = 1;
         Shield = MaxShield;
         Score = 0;
         Correct = 0;
@@ -99,6 +102,7 @@ public static class GameState
         ProgressData data = new ProgressData
         {
             night = Night,
+            highestUnlockedNight = Mathf.Max(HighestUnlockedNight, Night),
             shield = Shield,
             score = Score,
             correct = Correct,
@@ -123,6 +127,7 @@ public static class GameState
 
         ProgressData data = JsonUtility.FromJson<ProgressData>(PlayerPrefs.GetString(ProgressKey));
         if (data == null || data.night < 1 || data.night > TotalNights
+            || (data.highestUnlockedNight != 0 && (data.highestUnlockedNight < data.night || data.highestUnlockedNight > TotalNights))
             || data.shield < 0 || data.shield > MaxShield
             || data.score < 0 || data.correct < 0
             || data.dreamsThisNight < 0
@@ -144,6 +149,7 @@ public static class GameState
         }
 
         Night = data.night;
+        HighestUnlockedNight = data.highestUnlockedNight == 0 ? data.night : data.highestUnlockedNight;
         Shield = data.shield;
         Score = data.score;
         Correct = data.correct;
@@ -157,6 +163,38 @@ public static class GameState
         historyAtNightStart = data.historyAtNightStart;
         History.Clear();
         History.AddRange(data.history);
+        return true;
+    }
+
+    public static bool LoadProgressForNight(int selectedNight)
+    {
+        if (selectedNight < 1 || selectedNight > TotalNights || !LoadProgress())
+            return false;
+
+        if (selectedNight > HighestUnlockedNight)
+            return false;
+
+        if (selectedNight != Night)
+        {
+            int firstCall = FirstCallIndexFor(selectedNight);
+            if (History.Count > firstCall)
+                History.RemoveRange(firstCall, History.Count - firstCall);
+            while (History.Count < firstCall)
+                History.Add(new CallRecord { index = History.Count });
+
+            DreamsThisNight = 0;
+            ExpeditionDone = false;
+            WakeAtDesk = false;
+            ResumeNextNight = selectedNight > 1;
+            nightMarked = false;
+            scoreAtNightStart = Score;
+            correctAtNightStart = Correct;
+            historyAtNightStart = History.Count;
+        }
+
+        Night = selectedNight;
+        HighestUnlockedNight = Mathf.Max(HighestUnlockedNight, selectedNight);
+        SaveProgress();
         return true;
     }
 
@@ -189,6 +227,7 @@ public static class GameState
     public static void NextNight()
     {
         Night++;
+        HighestUnlockedNight = Mathf.Max(HighestUnlockedNight, Night);
         DreamsThisNight = 0;
         nightMarked = false;
     }

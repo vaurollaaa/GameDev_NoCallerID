@@ -17,6 +17,7 @@ public partial class NightFlow : MonoBehaviour
         if (InnerMonologue.Instance) InnerMonologue.Instance.Show("night.shift1");
         yield return StartCoroutine(Fade(1f, 0f, screenFade));
         if (player) player.enabled = true;
+        StartGameplayMusic();
 
         doorOpenedSeen = false;
         ObjectiveBar.Set(() => Loc.T("ark.obj.enter"));
@@ -78,6 +79,7 @@ public partial class NightFlow : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         yield return StartCoroutine(Fade(1f, 0f, screenFade));
+        StartGameplayMusic();
         busy = false;
     }
 

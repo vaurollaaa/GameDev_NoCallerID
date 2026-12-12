@@ -15145,6 +15145,7 @@ MonoBehaviour:
   doneClip: {fileID: 8300000, guid: 20a4117e8e0338e4caf3683fe6d7a6a6, type: 3}
   Voice: {fileID: 8300000, guid: e53eb33933499bf4d8e04f58ead7a234, type: 3}
   voiceVolume: 1
+  dialogueCharDelay: 0.03
   layoutFromCode: 1
 --- !u!4 &1078077967
 Transform:
@@ -15272,7 +15273,9 @@ MonoBehaviour:
   windowFigurePoint: {fileID: 0}
   fog: {fileID: 0}
   fogPrefab: {fileID: 7749604743832705082, guid: 9a9363c016a29e748ad373ed031fb977, type: 3}
-  nightStartClip: {fileID: 0}
+  nightStartClip: {fileID: 8300000, guid: 9bfbf44f6612ffc4e9f8c8e8affc38c3, type: 3}
+  gameplayMusicClip: {fileID: 8300000, guid: eaaa4995ba44ffd47839d13f379adb67, type: 3}
+  gameplayMusicVolume: 0.2
   pcNotifyClip: {fileID: 0}
   blackoutClip: {fileID: 0}
   fallClip: {fileID: 8300000, guid: e12a4c6f8b3d4590a71c25e6f4b8d032, type: 3}

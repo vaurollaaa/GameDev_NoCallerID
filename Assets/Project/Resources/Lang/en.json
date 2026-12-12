@@ -4,6 +4,12 @@
     { "k": "menu.settings", "v": "SETTINGS" },
     { "k": "menu.musicVolume", "v": "Music Volume" },
     { "k": "menu.sfxVolume", "v": "SFX Volume" },
+    { "k": "menu.gameNew", "v": "NEW GAME" },
+    { "k": "menu.continue", "v": "CONTINUE" },
+    { "k": "menu.back", "v": "BACK" },
+    { "k": "menu.night1", "v": "NIGHT 1" },
+    { "k": "menu.night2", "v": "NIGHT 2" },
+    { "k": "menu.night3", "v": "NIGHT 3" },
     { "k": "menu.shieldBadge", "v": "SHIELDS LEFT   2 / 3" },
     { "k": "hud.objective.enter", "v": "Enter the kiosk." },
     { "k": "hud.score", "v": "Score: {0}" },
@@ -141,8 +147,10 @@
     { "k": "call.4.tipWrong", "v": "Never give a verification code to anyone, even someone claiming to be staff." }
   ],
   "scene": [
+    { "k": "MULAI BARU", "v": "NEW GAME" },
+    { "k": "Pilih malam yang ingin dilanjutkan", "v": "Select a night to continue" },
     { "k": "CARA MAIN", "v": "HOW TO PLAY" },
-    { "k": "KELUAR", "v": "QUIT" },
+    { "k": "KELUAR", "v": "BACK" },
     { "k": "MULAI", "v": "START" },
     {
       "k": "Telepon akan berdering. Kamu harus memilih:\n\n\nBERIKAN - memberi data yang diminta penelepon\nVERIFIKASI - memastikan identitas lewat nomor resmi\nTUTUP - menolak dan mengakhiri panggilan\n\n\nKamu punya 3 PERISAI. Salah memberi data = satu perisai pecah.\nPerisai habis, permainan berakhir.\n\n\nJANGAN PERNAH memberikan OTP atau kata sandi kepada siapa pun.\n\n\nKONTROL\nWASD : Jalan \t      Mouse : Melihat\nE / F : Interaksi Shift : Lompat",
