@@ -58,6 +58,9 @@ public partial class NightFlow : MonoBehaviour
 
     [Header("Audio (opsional)")]
     public AudioClip nightStartClip;
+    [Tooltip("Background music yang diputar berulang selama gameplay malam.")]
+    public AudioClip gameplayMusicClip;
+    [Range(0f, 1f)] public float gameplayMusicVolume = 0.35f;
     public AudioClip pcNotifyClip;
     public AudioClip blackoutClip;
     public AudioClip fallClip;
@@ -101,6 +104,7 @@ public partial class NightFlow : MonoBehaviour
     public bool Busy => busy;
 
     AudioSource sfx;
+    AudioSource gameplayMusic;
     bool doorOpenedSeen;
     readonly HashSet<int> seen = new HashSet<int>();
 
@@ -142,6 +146,10 @@ public partial class NightFlow : MonoBehaviour
         sfx = gameObject.AddComponent<AudioSource>();
         sfx.playOnAwake = false;
         sfx.spatialBlend = 0f;
+        gameplayMusic = gameObject.AddComponent<AudioSource>();
+        gameplayMusic.playOnAwake = false;
+        gameplayMusic.loop = true;
+        gameplayMusic.spatialBlend = 0f;
         staticCue = CreateStaticCue();
 
         if (!cctv) cctv = FindAnyObjectByType<CCTVSystem>();

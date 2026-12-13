@@ -201,21 +201,22 @@ public class CCTVSystem : MonoBehaviour
         if (kb == null || player == null || closing) return;
 
         var phone = PhoneCallManager.Instance;
-        bool busy = phone != null && (phone.IsRinging || phone.InCall);
+        bool busy = (phone != null && (phone.IsRinging || phone.InCall))
+            || (ComputerInteract.Instance != null && ComputerInteract.Instance.IsWorking);
 
         if (IsOpen)
         {
             if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) Step(1);
             else if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) Step(-1);
-            else if (kb.eKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame) { Close(); return; }
+            else if (kb.cKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame) { Close(); return; }
 
             TickScreen();
             return;
         }
 
-        bool can = !busy && player.isSitting && LookingAtComputer();
-        if (promptText.gameObject.activeSelf != can) promptText.gameObject.SetActive(can);
-        if (can && kb.eKey.wasPressedThisFrame) Open();
+        bool allowed = ComputerInteract.Instance == null || ComputerInteract.Instance.CctvAllowed;
+        bool can = !busy && allowed && player.isSitting && LookingAtComputer();
+        if (promptText.gameObject.activeSelf) promptText.gameObject.SetActive(false);
     }
 
     void CacheBounds()
@@ -241,7 +242,7 @@ public class CCTVSystem : MonoBehaviour
         hasBounds = true;
     }
 
-    bool LookingAtComputer()
+    public bool LookingAtComputer()
     {
         if (!player.cameraTransform) return false;
         Transform cam = player.cameraTransform;

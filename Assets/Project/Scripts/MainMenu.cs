@@ -9,7 +9,6 @@ public class MainMenu : MonoBehaviour
 {
     public GameObject panelHowTo;
     public RectTransform logoUMN;
-    public string gameSceneName = "Night1";
     public string backdropSceneName = "NoCallerID";
     public Camera backdropCamera;
     public GameObject staticBackground;
@@ -50,7 +49,12 @@ public class MainMenu : MonoBehaviour
     TMP_Text settingsTitle;
     TMP_Text musicVolumeValue;
     TMP_Text sfxVolumeValue;
-    TMP_Text continueLabel;
+    GameObject continuePanel;
+    Button continueButton;
+    CanvasGroup continueButtonGroup;
+    Button[] nightButtons = new Button[GameState.TotalNights];
+    Button continueCloseButton;
+    TMP_Text continueTitle;
 
     void Start()
     {
@@ -58,6 +62,7 @@ public class MainMenu : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         if (panelHowTo) panelHowTo.SetActive(false);
+        SetupContinueMenu();
         if (staticBackground) staticBackground.SetActive(false);
         if (backdropCamera)
         {
@@ -66,10 +71,10 @@ public class MainMenu : MonoBehaviour
         }
         AnimateUMNLogo();
         nextFlicker = Time.time + Random.Range(2f, 5f);
-        GameState.LoadProgress();
         BuildLanguageButton();
         BuildSettingsUI();
-        BuildContinueButton();
+        RefreshContinueTexts();
+        refreshLanguage += RefreshContinueTexts;
         Loc.Changed += OnLanguageChanged;
         StartAmbience();
         StartPhone();
@@ -354,96 +359,108 @@ public class MainMenu : MonoBehaviour
 
     void OnLanguageChanged() => refreshLanguage?.Invoke();
 
-    void BuildContinueButton()
+    void SetupContinueMenu()
     {
-        if (!GameState.HasSavedProgress) return;
-
-        Transform playTransform = transform.Find("Btn_Play");
-        Button playButton = playTransform ? playTransform.GetComponent<Button>() : null;
-        RectTransform playRect = playButton ? (RectTransform)playButton.transform : null;
-        Transform parent = playButton ? playButton.transform.parent : transform;
-
-        GameObject buttonObject = new GameObject("Btn_Continue", typeof(RectTransform), typeof(Image), typeof(Button));
-        buttonObject.transform.SetParent(parent, false);
-        RectTransform continueRect = (RectTransform)buttonObject.transform;
-        if (playRect)
+        continuePanel = FindMenuObject("Panel_Continue");
+        continueButton = FindMenuObject("Btn_Continue")?.GetComponent<Button>();
+        if (continueButton)
         {
-            continueRect.anchorMin = playRect.anchorMin;
-            continueRect.anchorMax = playRect.anchorMax;
-            continueRect.pivot = playRect.pivot;
-            continueRect.sizeDelta = playRect.sizeDelta;
-            continueRect.anchoredPosition = playRect.anchoredPosition + new Vector2(0f, -90f);
-            playRect.anchoredPosition += new Vector2(0f, 45f);
+            continueButtonGroup = continueButton.GetComponent<CanvasGroup>();
+            if (!continueButtonGroup) continueButtonGroup = continueButton.gameObject.AddComponent<CanvasGroup>();
         }
-        else
+        continueCloseButton = continuePanel ? FindChild(continuePanel.transform, "Btn_Close")?.GetComponent<Button>() : null;
+        continueTitle = continuePanel ? FindChild(continuePanel.transform, "ContinueTitle")?.GetComponent<TMP_Text>() : null;
+
+        if (continuePanel) continuePanel.SetActive(false);
+        if (continueButton) continueButton.onClick.AddListener(OpenContinuePanel);
+        if (continueCloseButton) continueCloseButton.onClick.AddListener(OnCloseContinuePanel);
+
+        for (int i = 0; i < nightButtons.Length; i++)
         {
-            continueRect.anchorMin = continueRect.anchorMax = new Vector2(0f, 0.5f);
-            continueRect.pivot = new Vector2(0f, 0.5f);
-            continueRect.sizeDelta = new Vector2(420f, 70f);
-            continueRect.anchoredPosition = new Vector2(140f, -250f);
+            int selectedNight = i + 1;
+            Transform buttonTransform = continuePanel ? FindChild(continuePanel.transform, "Btn_Night" + selectedNight) : null;
+            nightButtons[i] = buttonTransform ? buttonTransform.GetComponent<Button>() : null;
+            if (nightButtons[i] != null)
+                nightButtons[i].onClick.AddListener(() => SelectContinueNight(selectedNight));
+            else
+                Debug.LogWarning($"MainMenu: Btn_Night{selectedNight} was not found under Panel_Continue.", this);
         }
 
-        Image image = buttonObject.GetComponent<Image>();
-        image.color = playButton && playButton.image
-            ? playButton.image.color
-            : new Color(0.08f, 0.08f, 0.08f, 0.9f);
-        Button button = buttonObject.GetComponent<Button>();
-        button.targetGraphic = image;
-        if (playButton)
+        if (continueButton && continueButton.targetGraphic)
         {
-            button.transition = playButton.transition;
-            button.colors = playButton.colors;
+            bool hasSave = GameState.LoadProgress();
+            SetContinueButtonDimmed(!hasSave);
         }
-        button.onClick.AddListener(OnContinue);
-
-        continueLabel = CreateSettingsText("Label", buttonObject.transform, "", 26f);
-        StretchSettingsRect((RectTransform)continueLabel.transform);
-        refreshLanguage += RefreshContinueLabel;
-        RefreshContinueLabel();
-
-        ShiftMenuButton("Btn_HowTo", -90f);
-        ShiftMenuButton("Btn_Quit", -90f);
     }
 
-    void ShiftMenuButton(string objectName, float offset)
+    GameObject FindMenuObject(string objectName)
     {
-        Transform button = transform.Find(objectName);
-        if (!button) return;
-        RectTransform rect = button as RectTransform;
-        if (rect) rect.anchoredPosition += new Vector2(0f, offset);
+        Transform found = FindChild(transform.root, objectName);
+        return found ? found.gameObject : null;
     }
 
-    void RefreshContinueLabel()
+    static Transform FindChild(Transform root, string objectName)
     {
-        if (continueLabel)
-            continueLabel.text = Loc.Language == Loc.English
-                ? "CONTINUE NIGHT " + GameState.Night
-                : "LANJUTKAN MALAM " + GameState.Night;
+        if (!root) return null;
+        foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            if (child.name == objectName) return child;
+        return null;
     }
 
-    void OnContinue()
+    void OpenContinuePanel()
     {
-        if (leaving) return;
+        if (!continuePanel) return;
+        bool hasSave = GameState.LoadProgress();
+        SetContinueButtonDimmed(!hasSave);
+        for (int i = 0; i < nightButtons.Length; i++)
+            if (nightButtons[i])
+                nightButtons[i].interactable = hasSave && i + 1 <= GameState.HighestUnlockedNight;
+        continuePanel.SetActive(true);
+    }
+
+    public void OnCloseContinuePanel()
+    {
+        if (continuePanel) continuePanel.SetActive(false);
+    }
+
+    void SelectContinueNight(int selectedNight)
+    {
+        if (leaving || !GameState.LoadProgressForNight(selectedNight)) return;
         leaving = true;
-        StartCoroutine(ContinueRoutine());
+        StartCoroutine(ContinueNightRoutine(selectedNight));
     }
 
-    IEnumerator ContinueRoutine()
+    IEnumerator ContinueNightRoutine(int selectedNight)
     {
         Time.timeScale = 1f;
         if (fog) fog.StopFog();
         StopPhone();
         if (ambienceSource)
             yield return StartCoroutine(FadeAmbience(0f, ambienceFadeOut, true));
+        SceneLoader.LoadNight(selectedNight);
+    }
 
-        if (!GameState.LoadProgress())
-        {
-            Debug.LogWarning("Continue was requested, but no valid saved progress is available.");
-            leaving = false;
-            yield break;
-        }
+    void SetContinueButtonDimmed(bool dimmed)
+    {
+        if (continueButtonGroup) continueButtonGroup.alpha = dimmed ? 0.45f : 1f;
+    }
 
-        SceneLoader.LoadNight(GameState.Night);
+    void RefreshContinueTexts()
+    {
+        SetButtonLabel(FindMenuObject("Btn_Play"), Loc.T("menu.gameNew"));
+        SetButtonLabel(FindMenuObject("Btn_Continue"), Loc.T("menu.continue"));
+        if (continueTitle) continueTitle.text = Loc.T("menu.continue");
+        if (continueCloseButton) SetButtonLabel(continueCloseButton.gameObject, Loc.T("menu.back"));
+
+        for (int i = 0; i < nightButtons.Length; i++)
+            if (nightButtons[i]) SetButtonLabel(nightButtons[i].gameObject, Loc.T("menu.night" + (i + 1)));
+    }
+
+    static void SetButtonLabel(GameObject buttonObject, string labelText)
+    {
+        if (!buttonObject) return;
+        TMP_Text label = buttonObject.GetComponentInChildren<TMP_Text>(true);
+        if (label) label.text = labelText;
     }
 
     TMP_FontAsset MenuFont()

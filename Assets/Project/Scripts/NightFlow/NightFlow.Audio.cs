@@ -8,6 +8,14 @@ using TMPro;
 
 public partial class NightFlow : MonoBehaviour
 {
+    public void StartGameplayMusic()
+    {
+        if (!gameplayMusic || !gameplayMusicClip) return;
+        gameplayMusic.clip = gameplayMusicClip;
+        gameplayMusic.volume = gameplayMusicVolume;
+        if (!gameplayMusic.isPlaying) gameplayMusic.Play();
+    }
+
     public void PlaySfx(AudioClip clip) => Play(clip);
 
     public void PlayStaticCue() => Play(staticCue);
