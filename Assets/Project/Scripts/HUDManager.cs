@@ -40,7 +40,7 @@ public class HUDManager : MonoBehaviour
     public bool showCallTrail = false;
 
     [Header("Scene")]
-    public string gameSceneName = "NoCallerID";
+    public string gameSceneName = "Night1";
     public string menuSceneName = "MainMenu";
 
     static readonly Vector2 ResultCardSize = new Vector2(1040f, 800f);
@@ -760,7 +760,7 @@ public class HUDManager : MonoBehaviour
         Time.timeScale = 1f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
+        SceneLoader.LoadNight(GameState.Night);
     }
 
     public void OnMenu()

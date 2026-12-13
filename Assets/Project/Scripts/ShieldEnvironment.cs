@@ -132,6 +132,10 @@ public class ShieldEnvironment : MonoBehaviour
         Init();
         if (silhouette) silhouette.SetActive(false);        // siluet tersembunyi sejak awal
         if (morningSun) morningSun.gameObject.SetActive(false);   // matahari pagi mati sejak awal
+
+        bool menuBackdrop = FindAnyObjectByType<MainMenu>() != null;
+        if (!menuBackdrop && GameState.Shield > 0 && GameState.Shield < GameState.MaxShield)
+            SetShield(GameState.Shield, 0f);
     }
 
     void Init()
@@ -249,7 +253,7 @@ public class ShieldEnvironment : MonoBehaviour
                 break;
             case 0:
                 mul = mulLose; col = colorLose; doorAngle = full;
-                showSil = showShieldSilhouette; silPoint = nearPoint; screen = loseScreenAlpha;
+                showSil = true; silPoint = nearPoint; screen = loseScreenAlpha;
                 if (useDreadAtmosphere)
                 {
                     ambientTarget = ambientLose;
@@ -405,7 +409,7 @@ public class ShieldEnvironment : MonoBehaviour
     IEnumerator ApproachCamera()
     {
         Camera scareCamera = Camera.main;
-        if (!showShieldSilhouette || !silhouetteRoot || !scareCamera) yield break;
+        if (!silhouette || !silhouetteRoot || !scareCamera) yield break;
 
         Vector3 start = silhouetteRoot.position;
         Vector3 direction = start - scareCamera.transform.position;

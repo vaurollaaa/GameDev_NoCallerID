@@ -15,7 +15,7 @@ public enum ResultKind { NightComplete, Win, Lose }
 public static class ResultData
 {
     public const string ResultSceneName = "ResultScene";
-    public static string GameSceneName = "NoCallerID";
+    public static string GameSceneName = "Night1";
     public static string MenuSceneName = "MainMenu";
 
     public static ResultKind Kind = ResultKind.NightComplete;
@@ -224,10 +224,16 @@ public class ResultScene : MonoBehaviour
             "easetype", iTween.EaseType.easeInOutQuad,
             "onupdate", "OnBlackT", "onupdatetarget", gameObject));
         yield return new WaitForSeconds(fadeTime);
-        SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+        SceneLoader.Load(sceneName);
     }
 
-    void OnContinue() => StartCoroutine(GoTo(ResultData.GameSceneName));
+    void OnContinue()
+    {
+        int targetNight = ResultData.Kind == ResultKind.NightComplete
+            ? GameState.Night
+            : ResultData.Kind == ResultKind.Lose ? ResultData.Night : 1;
+        StartCoroutine(GoTo(SceneLoader.SceneNameForNight(targetNight)));
+    }
     void OnMenu() => StartCoroutine(GoTo(ResultData.MenuSceneName));
 
     // ------------------------------------------------------------------

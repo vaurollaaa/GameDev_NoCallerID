@@ -22,13 +22,8 @@ public class LightSwitch : MonoBehaviour
     public bool requiresSitting = false;
     public MaleChara playerScript;
 
-    [Tooltip("Tambahan ukuran area bidik (meter)")]
-    public float aimPadding = 0.1f;
-
     private bool isOn;
     public bool IsOn => isOn;
-    private bool hasBounds;
-    private Bounds lookBounds;
     private AudioSource audioSource;
 
     void Start()
@@ -36,20 +31,8 @@ public class LightSwitch : MonoBehaviour
         if (playerScript == null)
             playerScript = Object.FindAnyObjectByType<MaleChara>();
 
-        CacheBounds();
         if (ceilingLight != null) isOn = ceilingLight.enabled;
         if (interactUI != null) interactUI.SetActive(false);
-    }
-
-    void CacheBounds()
-    {
-        Renderer[] renderers = GetComponentsInChildren<Renderer>();
-        if (renderers.Length == 0) return;
-
-        lookBounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++) lookBounds.Encapsulate(renderers[i].bounds);
-        lookBounds.Expand(aimPadding);
-        hasBounds = true;
     }
 
     void Update()
@@ -82,20 +65,12 @@ public class LightSwitch : MonoBehaviour
             Transform cam = playerScript.cameraTransform;
             if (cam == null) return false;
 
-            if (hasBounds)
-            {
-                if (!lookBounds.IntersectRay(new Ray(cam.position, cam.forward), out float d) || d > interactDistance)
-                    return false;
-            }
-            else if (Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Ignore))
-            {
-                if (hit.collider.transform != transform && !hit.collider.transform.IsChildOf(transform))
-                    return false;
-            }
-            else
-            {
+            if (!Physics.Raycast(cam.position, cam.forward, out RaycastHit hit,
+                                 interactDistance, ~0, QueryTriggerInteraction.Ignore))
                 return false;
-            }
+
+            if (hit.collider.transform != transform && !hit.collider.transform.IsChildOf(transform))
+                return false;
         }
 
         return true;
