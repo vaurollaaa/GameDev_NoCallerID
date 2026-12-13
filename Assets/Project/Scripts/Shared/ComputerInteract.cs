@@ -52,24 +52,17 @@ public class ComputerInteract : MonoBehaviour
      private bool working;
      private bool unlocked;
      private bool uiReady;
+     private bool night3CctvUnlocked;
 
      void Awake()
      {
           Instance = this;
           WorkDone = false;
 
-          if (cameraPoint == null)
+          if (cameraPoint == null && GameState.Night != 3)
                Debug.LogError("ComputerInteract: Camera Point belum diisi", this);
 
-          if (typingClip != null)
-          {
-               typingSource = gameObject.AddComponent<AudioSource>();
-               typingSource.clip = typingClip;
-               typingSource.loop = true;
-               typingSource.playOnAwake = false;
-               typingSource.spatialBlend = 0f;
-               typingSource.volume = typingVolume;
-          }
+          EnsureTypingSource();
      }
 
      void Start()
@@ -93,6 +86,58 @@ public class ComputerInteract : MonoBehaviour
           yield return new WaitUntil(() => WorkDone);
           unlocked = false;
           ObjectiveBar.Hide();
+     }
+
+     public void ConfigureNight3(Transform workCameraPoint, AudioClip workTypingClip, float workTypingVolume)
+     {
+          if (GameState.Night != 3) return;
+          if (!workCameraPoint)
+          {
+               Debug.LogError("ComputerInteract requires a work camera point for Night 3.", this);
+               return;
+          }
+
+          cameraPoint = workCameraPoint;
+          typingClip = workTypingClip;
+          typingVolume = Mathf.Clamp01(workTypingVolume);
+          EnsureTypingSource();
+          workKey = Key.X;
+          CCTVSystem cctv = CCTVSystem.Instance;
+          lockWhileWorking = cctv != null && cctv.player != null
+               ? new Behaviour[] { cctv.player }
+               : Array.Empty<Behaviour>();
+          if (nights == null)
+               nights = new NightWork[GameState.TotalNights];
+          else if (nights.Length < GameState.TotalNights)
+               Array.Resize(ref nights, GameState.TotalNights);
+
+          nights[2] = new NightWork
+          {
+               enabled = true,
+               beforeCall = 0,
+               duration = 10f,
+               startKeys = Array.Empty<string>(),
+               doneKeys = Array.Empty<string>()
+          };
+          WorkDone = false;
+          night3CctvUnlocked = false;
+     }
+
+     void EnsureTypingSource()
+     {
+          if (!typingClip) return;
+          if (!typingSource)
+               typingSource = gameObject.AddComponent<AudioSource>();
+          typingSource.clip = typingClip;
+          typingSource.loop = true;
+          typingSource.playOnAwake = false;
+          typingSource.spatialBlend = 0f;
+          typingSource.volume = typingVolume;
+     }
+
+     public void UnlockNight3Cctv()
+     {
+          night3CctvUnlocked = true;
      }
 
      void BuildUI()
@@ -142,7 +187,7 @@ public class ComputerInteract : MonoBehaviour
           bool aiming = cctv != null && cctv.player != null && cctv.player.isSitting && cctv.LookingAtComputer();
           NightWork n = Current();
           bool workAvailable = unlocked && n != null && n.enabled && !WorkDone;
-          bool cctvAvailable = CctvAllowed;
+          bool cctvAvailable = CctvAllowed && (GameState.Night != 3 || night3CctvUnlocked);
           bool canInteract = aiming && !working && !Busy() && (workAvailable || cctvAvailable);
           bool canWork = canInteract && workAvailable;
 
@@ -153,18 +198,28 @@ public class ComputerInteract : MonoBehaviour
           {
                string s;
                if (workAvailable && cctvAvailable)
-                    s = Loc.T("computer.work") + "      " + Loc.T("computer.cctv");
+                    s = WorkPrompt() + "      " + Loc.T("computer.cctv");
                else if (workAvailable)
-                    s = Loc.T("computer.work");
+                    s = WorkPrompt();
                else
                     s = Loc.T("computer.cctv");
                if (promptText.text != s) promptText.text = s;
           }
 
           var kb = Keyboard.current;
+          if (GameState.Night == 3 && canInteract && cctvAvailable
+               && kb != null && kb.cKey.wasPressedThisFrame)
+          {
+               cctv.Open();
+               return;
+          }
           if (canWork && kb != null && kb[workKey].wasPressedThisFrame)
                StartCoroutine(Work());
      }
+
+     string WorkPrompt() => GameState.Night == 3
+          ? Loc.T("computer.work.night3")
+          : Loc.T("computer.work");
 
      bool Busy()
      {

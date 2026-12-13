@@ -27,10 +27,14 @@ public class InnerMonologue : MonoBehaviour
      private readonly Queue<string> queue = new Queue<string>();
      private CanvasGroup group;
      private TMP_Text label;
+     private TMP_Text skipHint;
      private AudioSource blipSource;
      private AudioSource voiceSource;
      private bool running;
      private bool skipRequested;
+     private bool showSkipPrompt;
+     private bool typing;
+     private bool loopBlipWhileTyping;
 
      [System.Serializable]
      private class VoiceLine
@@ -46,7 +50,7 @@ public class InnerMonologue : MonoBehaviour
 
      void Update()
      {
-          if (!running) return;
+          if (!running || (GameState.Night == 3 && showSkipPrompt && !typing)) return;
           var kb = Keyboard.current;
           var mouse = Mouse.current;
           if ((kb != null && kb.spaceKey.wasPressedThisFrame)
@@ -79,12 +83,42 @@ public class InnerMonologue : MonoBehaviour
           label.color = new Color(0.88f, 0.9f, 0.95f, 1f);
           label.overflowMode = TextOverflowModes.Truncate;
 
-          if (blipClip != null)
+          if (GameState.Night == 3)
+          {
+               skipHint = RuntimeUI.CreateText(bg.transform, "SkipHint",
+                    new Vector2(1f, 0f), new Vector2(-24f, 8f), new Vector2(270f, 24f), 15f, false);
+               skipHint.alignment = TextAlignmentOptions.BottomRight;
+               skipHint.fontStyle = FontStyles.Bold;
+               skipHint.color = new Color(0.72f, 0.25f, 0.28f, 1f);
+               skipHint.gameObject.SetActive(false);
+               EnsureBlipSource();
+          }
+          else if (blipClip != null)
           {
                blipSource = gameObject.AddComponent<AudioSource>();
                blipSource.playOnAwake = false;
                blipSource.spatialBlend = 0f;
           }
+     }
+
+     public void ConfigureBlipAudio(AudioClip clip, float volume, bool loopWhileTyping)
+     {
+          blipClip = clip;
+          blipVolume = Mathf.Clamp01(volume);
+          loopBlipWhileTyping = loopWhileTyping;
+          EnsureBlipSource();
+     }
+
+     void EnsureBlipSource()
+     {
+          if (!blipClip) return;
+          if (!blipSource)
+               blipSource = gameObject.AddComponent<AudioSource>();
+          blipSource.clip = blipClip;
+          blipSource.playOnAwake = false;
+          blipSource.spatialBlend = 0f;
+          blipSource.loop = loopBlipWhileTyping;
+          blipSource.volume = loopBlipWhileTyping ? blipVolume : 1f;
      }
 
      public void Show(string key)
@@ -108,6 +142,19 @@ public class InnerMonologue : MonoBehaviour
      {
           ShowMany(keys);
           while (IsBusy) yield return null;
+     }
+
+     public IEnumerator ShowIntroKeysAndWait(params string[] keys)
+     {
+          if (keys == null || keys.Length == 0) yield break;
+          EnsureUI();
+          showSkipPrompt = true;
+          skipHint.text = Loc.T("mono.skip");
+          ShowMany(keys);
+          while (IsBusy) yield return null;
+          showSkipPrompt = false;
+          typing = false;
+          if (skipHint) skipHint.gameObject.SetActive(false);
      }
 
      void PlayBlip()
@@ -137,8 +184,20 @@ public class InnerMonologue : MonoBehaviour
                label.ForceMeshUpdate();
                int total = label.textInfo.characterCount;
                skipRequested = false;
+               bool night3TypingAudio = GameState.Night == 3 && loopBlipWhileTyping;
+               if (GameState.Night == 3)
+               {
+                    typing = true;
+                    if (skipHint)
+                    {
+                         skipHint.text = Loc.T("mono.skip");
+                         skipHint.gameObject.SetActive(showSkipPrompt);
+                    }
+               }
 
                yield return Fade(1f);
+               if (night3TypingAudio && blipSource && total > 0 && !skipRequested)
+                    blipSource.Play();
                if (voice != null)
                {
                     if (voiceSource == null)
@@ -154,7 +213,7 @@ public class InnerMonologue : MonoBehaviour
                for (int i = 1; i <= total; i++)
                {
                     label.maxVisibleCharacters = i;
-                    if (blipEvery > 0 && i % blipEvery == 0) PlayBlip();
+                    if (!night3TypingAudio && blipEvery > 0 && i % blipEvery == 0) PlayBlip();
 
                     float w = 0f;
                     while (w < charDelay && !skipRequested)
@@ -167,6 +226,12 @@ public class InnerMonologue : MonoBehaviour
                          label.maxVisibleCharacters = total;
                          break;
                     }
+               }
+               if (GameState.Night == 3)
+               {
+                    typing = false;
+                    if (night3TypingAudio && blipSource) blipSource.Stop();
+                    if (showSkipPrompt && skipHint) skipHint.gameObject.SetActive(false);
                }
                if (voiceSource != null && voiceSource.isPlaying) voiceSource.Stop();
 
@@ -181,6 +246,11 @@ public class InnerMonologue : MonoBehaviour
                yield return Fade(0f);
           }
           running = false;
+          if (GameState.Night == 3)
+          {
+               typing = false;
+               if (showSkipPrompt && skipHint) skipHint.gameObject.SetActive(false);
+          }
      }
 
      IEnumerator Fade(float target)

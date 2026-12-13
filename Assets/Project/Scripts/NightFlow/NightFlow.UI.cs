@@ -8,6 +8,9 @@ using TMPro;
 
 public partial class NightFlow : MonoBehaviour
 {
+    GameObject night3Backdrop;
+    Texture2D night3HazeTexture;
+
     void OnLanguageChanged()
     {
         if (!uiReady) return;
@@ -27,12 +30,14 @@ public partial class NightFlow : MonoBehaviour
     {
         titleNight = Mathf.Clamp(night, 1, 3);
         titleLive = true;
+        if (night3Backdrop) night3Backdrop.SetActive(titleNight == 3);
         ApplyTitleTexts();
         titleGroup.alpha = 0f;
         Play(nightStartClip);
         yield return StartCoroutine(Tween(titleObj, 0f, 1f, titleFadeIn, "OnTitleT", iTween.EaseType.easeOutCubic));
         yield return new WaitForSeconds(titleHold);
         yield return StartCoroutine(Tween(titleObj, 1f, 0f, titleFadeOut, "OnTitleT", iTween.EaseType.easeInCubic));
+        if (night3Backdrop) night3Backdrop.SetActive(false);
         titleLive = false;
     }
 
@@ -115,11 +120,76 @@ public partial class NightFlow : MonoBehaviour
         if (uiReady) return;
         if (!HasSceneUI()) BuildUI();
         BindUI();
+        EnsureNight3TitleBackdrop();
         blackImage.color = new Color(0f, 0f, 0f, blackAlpha);
         titleGroup.alpha = 0f;
         if (cardObj) cardObj.SetActive(false);
         bannerObj.SetActive(false);
         uiReady = true;
+    }
+
+    void EnsureNight3TitleBackdrop()
+    {
+        if (night3Backdrop || !titleObj) return;
+
+        night3Backdrop = new GameObject("Night3TitleBackdrop", typeof(RectTransform));
+        night3Backdrop.transform.SetParent(titleObj.transform, false);
+        Stretch((RectTransform)night3Backdrop.transform);
+        night3Backdrop.transform.SetAsFirstSibling();
+
+        RawImage baseTint = CreateTitleBackdropLayer("BaseTint", Texture2D.whiteTexture, night3Backdrop.transform);
+        baseTint.color = new Color(0.005f, 0.002f, 0.004f, 0.98f);
+
+        night3HazeTexture = CreateNight3HazeTexture();
+        RawImage haze = CreateTitleBackdropLayer("RedHaze", night3HazeTexture, night3Backdrop.transform);
+        haze.color = Color.white;
+
+        night3Backdrop.SetActive(false);
+    }
+
+    static RawImage CreateTitleBackdropLayer(string objectName, Texture texture, Transform parent)
+    {
+        GameObject layer = new GameObject(objectName, typeof(RectTransform), typeof(RawImage));
+        layer.transform.SetParent(parent, false);
+        Stretch((RectTransform)layer.transform);
+        RawImage image = layer.GetComponent<RawImage>();
+        image.texture = texture;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    static Texture2D CreateNight3HazeTexture()
+    {
+        const int width = 128;
+        const int height = 72;
+        Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        Color[] pixels = new Color[width * height];
+
+        for (int y = 0; y < height; y++)
+        {
+            float v = (y + 0.5f) / height;
+            for (int x = 0; x < width; x++)
+            {
+                float u = (x + 0.5f) / width;
+                float glow = Mathf.Exp(-((u - 0.77f) * (u - 0.77f) / 0.055f + (v - 0.48f) * (v - 0.48f) / 0.22f));
+                float lowGlow = Mathf.Exp(-((u - 0.18f) * (u - 0.18f) / 0.08f + (v - 0.12f) * (v - 0.12f) / 0.11f));
+                float alpha = Mathf.Clamp01(glow * 0.18f + lowGlow * 0.08f);
+                pixels[y * width + x] = new Color(0.9f, 0.012f, 0.035f, alpha);
+            }
+        }
+
+        texture.SetPixels(pixels);
+        texture.Apply(false, true);
+        return texture;
+    }
+
+    void ReleaseNight3TitleBackdrop()
+    {
+        if (night3HazeTexture) Destroy(night3HazeTexture);
     }
 
     void BindUI()
