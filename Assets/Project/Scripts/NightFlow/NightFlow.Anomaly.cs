@@ -47,14 +47,14 @@ public partial class NightFlow : MonoBehaviour
         return null;
     }
 
-    public void PlaceFigure(GameObject g, int feed, float distance, float side)
+    public void PlaceFigure(GameObject g, int feed, float distance, float side, bool useManualSpot = true)
     {
         if (!g || !cctv || cctv.feeds == null || feed < 0 || feed >= cctv.feeds.Length) return;
         Camera c = cctv.feeds[feed].camera;
         if (!c) return;
 
         Transform ct = c.transform;
-        Transform spot = SpotFor(distance);
+        Transform spot = useManualSpot ? SpotFor(distance) : null;
 
         if (spot)
         {
@@ -80,8 +80,9 @@ public partial class NightFlow : MonoBehaviour
         if (look.sqrMagnitude > 0.01f)
         {
             float yaw = Quaternion.LookRotation(look).eulerAngles.y;
-            Vector3 current = g.transform.eulerAngles;
-            g.transform.rotation = Quaternion.Euler(current.x, yaw, current.z);
+            g.transform.rotation = useManualSpot
+                ? Quaternion.Euler(g.transform.eulerAngles.x, yaw, g.transform.eulerAngles.z)
+                : Quaternion.Euler(0f, yaw, 0f);
         }
     }
 

@@ -140,6 +140,12 @@ public class ComputerInteract : MonoBehaviour
           night3CctvUnlocked = true;
      }
 
+     public void LockNight3Cctv()
+     {
+          if (GameState.Night == 3)
+               night3CctvUnlocked = false;
+     }
+
      void BuildUI()
      {
           Canvas canvas = RuntimeUI.CreateCanvas("ComputerCanvas", sortingOrder);

@@ -15070,10 +15070,12 @@ MonoBehaviour:
   blackoutClip: {fileID: 0}
   fallClip: {fileID: 8300000, guid: e12a4c6f8b3d4590a71c25e6f4b8d032, type: 3}
   knockClip: {fileID: 0}
-  jumpscareClip: {fileID: 8300000, guid: d9b75f4c1ea856d2c35294f60b8ec037, type: 3}
+  jumpscareClip: {fileID: 8300000, guid: cea90ebbaddb4ee49fd8ea1eacde8eed, type: 3}
   sfxVolume: 0.9
   night3KeyboardClip: {fileID: 8300000, guid: 4a4cc9c8a5f16554aa4e98472e897fe8, type: 3}
   night3TextClip: {fileID: 8300000, guid: 72056fe1de0d3ad42b7353939cae2b0d, type: 3}
+  night3FallingObjectClip: {fileID: 8300000, guid: 8270b065034a16d47bd404ca68fa510f, type: 3}
+  night3FallingFollowupClip: {fileID: 8300000, guid: 9a5aa20dd610a824393eac65a5023092, type: 3}
   night3KeyboardVolume: 1
   canvasObj: {fileID: 173761742}
   blackImage: {fileID: 423443367}

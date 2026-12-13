@@ -69,6 +69,8 @@ public partial class NightFlow : MonoBehaviour
     [Range(0f, 1f)] public float sfxVolume = 0.9f;
     [SerializeField] private AudioClip night3KeyboardClip;
     [SerializeField] private AudioClip night3TextClip;
+    [SerializeField] private AudioClip night3FallingObjectClip;
+    [SerializeField] private AudioClip night3FallingFollowupClip;
     [SerializeField, Range(0f, 1f)] private float night3KeyboardVolume = 1f;
 
     static readonly Color Ivory = new Color(0.93f, 0.91f, 0.86f, 1f);

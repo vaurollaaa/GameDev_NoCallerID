@@ -20,6 +20,33 @@ public partial class NightFlow : MonoBehaviour
 
     public void PlayStaticCue() => Play(staticCue);
 
+    public IEnumerator PlayNight3FallingSounds()
+    {
+        if (GameState.Night != 3) yield break;
+
+        if (!sfx || !night3FallingObjectClip || !night3FallingFollowupClip)
+        {
+            Debug.LogError("NightFlow requires both falling sound clips for the Night 3 CCTV sequence.", this);
+            yield break;
+        }
+
+        float previousPitch = sfx.pitch;
+        float previousVolume = sfx.volume;
+        sfx.Stop();
+        sfx.clip = night3FallingObjectClip;
+        sfx.pitch = 1.25f;
+        sfx.volume = sfxVolume;
+        sfx.time = 0f;
+        sfx.Play();
+        yield return new WaitForSecondsRealtime(Mathf.Min(2f, night3FallingObjectClip.length) / sfx.pitch);
+        sfx.Stop();
+        sfx.pitch = previousPitch;
+        sfx.volume = previousVolume;
+
+        Play(night3FallingFollowupClip);
+        yield return new WaitWhile(() => sfx && sfx.isPlaying);
+    }
+
     AudioClip CreateStaticCue()
     {
         const int sampleRate = 22050;

@@ -434,7 +434,8 @@ public class CCTVSystem : MonoBehaviour
         promptText.text = Loc.T("prompt.cctv");
         hintText.text = Loc.T("cctv.hint");
         recText.text = "[ REC ]";
-        if (signalText) signalText.text = Loc.T("cctv.noSignal");
+        if (signalText)
+            signalText.text = GameState.Night == 3 ? "NO SIGNAL" : Loc.T("cctv.noSignal");
         if (CurrentFeed >= 0 && feeds != null && CurrentFeed < feeds.Length)
         {
             CctvFeed f = feeds[CurrentFeed];

@@ -159,11 +159,44 @@ public partial class NightFlow : MonoBehaviour
         if (ComputerInteract.Instance)
             ComputerInteract.Instance.UnlockNight3Cctv();
         ObjectiveBar.Set(() => CheckCctvText());
-        yield return new WaitUntil(() => director.Night3Stage >= 3);
-
-        ObjectiveBar.Set(() => ExitCctvText());
-        yield return new WaitUntil(() => !cctv.IsOpen);
+        yield return new WaitUntil(() => director.Night3Stage >= 1);
         ObjectiveBar.Hide();
+        yield return new WaitUntil(() => !cctv.IsOpen);
+        if (ComputerInteract.Instance)
+            ComputerInteract.Instance.LockNight3Cctv();
+
+        if (InnerMonologue.Instance)
+            yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait("night3.cctv.clear"));
+
+        yield return StartCoroutine(PlayNight3FallingSounds());
+
+        if (InnerMonologue.Instance)
+            yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait(
+                "night3.cctv.unknown",
+                "night3.cctv.sound"));
+
+        if (ComputerInteract.Instance)
+            ComputerInteract.Instance.UnlockNight3Cctv();
+        ObjectiveBar.Set(() => Loc.T("night3.objective.checkAgain"));
+        while (director.Night3Stage < 5)
+        {
+            yield return new WaitUntil(() => cctv.IsOpen);
+            ObjectiveBar.Hide();
+            yield return new WaitUntil(() => director.Night3Stage >= 5 || !cctv.IsOpen);
+            if (director.Night3Stage < 5)
+                ObjectiveBar.Set(() => Loc.T("night3.objective.checkAgain"));
+        }
+
+        yield return new WaitUntil(() => !cctv.IsOpen);
+        if (ComputerInteract.Instance)
+            ComputerInteract.Instance.LockNight3Cctv();
+        ObjectiveBar.Hide();
+
+        if (InnerMonologue.Instance)
+            yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait(
+                "night3.cctv.afterScare.1",
+                "night3.cctv.afterScare.2"));
+        ObjectiveBar.Set(() => Loc.T("night3.objective.checkBack"));
     }
 
     void TrackDoor()
