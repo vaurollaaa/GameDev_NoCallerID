@@ -63,24 +63,140 @@ public partial class NightFlow : MonoBehaviour
         ResetCctvTracking();
 
         yield return StartCoroutine(TitleCard(GameState.Night));
-        if (InnerMonologue.Instance)
+        if (GameState.Night == 3)
         {
-            string line = GameState.Night switch
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            yield return StartCoroutine(Fade(1f, 0f, screenFade));
+            if (InnerMonologue.Instance)
+                yield return StartCoroutine(ShowNight3IntroMonologue());
+            if (player) player.enabled = true;
+            StartGameplayMusic();
+
+            if (!chair)
             {
-                2 => "night.shift2",
-                3 => "night.shift3",
-                _ => "night.shiftAgain"
-            };
-            InnerMonologue.Instance.Show(line);
+                Debug.LogError("NightFlow requires a ChairInteract for the Night 3 start objective.", this);
+                busy = false;
+                yield break;
+            }
+
+            ObjectiveBar.Set(() => Loc.T("night3.objective.sitWork"));
+            yield return new WaitUntil(() => chair.IsSitting);
+        }
+        else
+        {
+            if (InnerMonologue.Instance)
+            {
+                string line = GameState.Night switch
+                {
+                    2 => "night.shift2",
+                    _ => "night.shiftAgain"
+                };
+                InnerMonologue.Instance.Show(line);
+            }
+            if (HUDManager.Instance) HUDManager.Instance.ShowSeated();
+            if (player) player.enabled = true;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            yield return StartCoroutine(Fade(1f, 0f, screenFade));
+        }
+        if (GameState.Night != 3) StartGameplayMusic();
+        busy = false;
+    }
+
+    void EnsureNight3WorkSystems()
+    {
+        if (!cctv || !cctv.computer)
+        {
+            Debug.LogError("NightFlow requires a CCTV computer target for the Night 3 work sequence.", this);
+            return;
         }
 
-        if (HUDManager.Instance) HUDManager.Instance.ShowSeated();
-        if (player) player.enabled = true;
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-        yield return StartCoroutine(Fade(1f, 0f, screenFade));
-        StartGameplayMusic();
-        busy = false;
+        Transform cameraPoint = cctv.computer.Find("WorkCameraPoint");
+        if (!cameraPoint)
+        {
+            GameObject cameraPointObject = new GameObject("WorkCameraPoint");
+            cameraPoint = cameraPointObject.transform;
+            cameraPoint.SetParent(cctv.computer, false);
+            cameraPoint.localPosition = new Vector3(0.232f, -1.577f, 0.259f);
+            cameraPoint.localRotation = new Quaternion(-0.0069301235f, -0.77461255f, -0.6323725f, -0.0056859073f);
+        }
+
+        ComputerInteract computerWork = ComputerInteract.Instance;
+        if (!computerWork)
+        {
+            GameObject workObject = new GameObject("Night3ComputerWork");
+            computerWork = workObject.AddComponent<ComputerInteract>();
+        }
+
+        if (!CameraTransition.Instance)
+            computerWork.gameObject.AddComponent<CameraTransition>();
+        computerWork.ConfigureNight3(cameraPoint, night3KeyboardClip, night3KeyboardVolume);
+    }
+
+    IEnumerator ShowNight3IntroMonologue()
+    {
+        yield return StartCoroutine(InnerMonologue.Instance.ShowIntroKeysAndWait(
+            "night3.intro.1",
+            "night3.intro.2",
+            "night3.intro.3",
+            "night3.intro.4"));
+    }
+
+    public IEnumerator Night3PostWorkSequence()
+    {
+        if (GameState.Night != 3) yield break;
+
+        if (InnerMonologue.Instance)
+            yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait("night3.workDone"));
+
+        if (!cctv || !director)
+        {
+            Debug.LogError("NightFlow requires CCTV and CctvAnomalyDirector for the Night 3 CCTV objective.", this);
+            yield break;
+        }
+
+        if (ComputerInteract.Instance)
+            ComputerInteract.Instance.UnlockNight3Cctv();
+        ObjectiveBar.Set(() => CheckCctvText());
+        yield return new WaitUntil(() => director.Night3Stage >= 1);
+        ObjectiveBar.Hide();
+        yield return new WaitUntil(() => !cctv.IsOpen);
+        if (ComputerInteract.Instance)
+            ComputerInteract.Instance.LockNight3Cctv();
+
+        if (InnerMonologue.Instance)
+            yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait("night3.cctv.clear"));
+
+        yield return StartCoroutine(PlayNight3FallingSounds());
+
+        if (InnerMonologue.Instance)
+            yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait(
+                "night3.cctv.unknown",
+                "night3.cctv.sound"));
+
+        if (ComputerInteract.Instance)
+            ComputerInteract.Instance.UnlockNight3Cctv();
+        ObjectiveBar.Set(() => Loc.T("night3.objective.checkAgain"));
+        while (director.Night3Stage < 5)
+        {
+            yield return new WaitUntil(() => cctv.IsOpen);
+            ObjectiveBar.Hide();
+            yield return new WaitUntil(() => director.Night3Stage >= 5 || !cctv.IsOpen);
+            if (director.Night3Stage < 5)
+                ObjectiveBar.Set(() => Loc.T("night3.objective.checkAgain"));
+        }
+
+        yield return new WaitUntil(() => !cctv.IsOpen);
+        if (ComputerInteract.Instance)
+            ComputerInteract.Instance.LockNight3Cctv();
+        ObjectiveBar.Hide();
+
+        if (InnerMonologue.Instance)
+            yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait(
+                "night3.cctv.afterScare.1",
+                "night3.cctv.afterScare.2"));
+        ObjectiveBar.Set(() => Loc.T("night3.objective.checkBack"));
     }
 
     void TrackDoor()

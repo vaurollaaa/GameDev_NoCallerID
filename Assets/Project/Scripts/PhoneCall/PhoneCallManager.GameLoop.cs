@@ -85,8 +85,13 @@ public partial class PhoneCallManager : MonoBehaviour
 
             for (int i = first; i < last; i++)
             {
-                if (ComputerInteract.Instance != null)
-                    yield return StartCoroutine(ComputerInteract.Instance.RequireWork(i - first));
+                ComputerInteract computerWork = ComputerInteract.Instance;
+                if (computerWork != null)
+                {
+                    yield return StartCoroutine(computerWork.RequireWork(i - first));
+                    if (GameState.Night == 3 && computerWork.WorkDone && NightFlow.Instance != null)
+                        yield return StartCoroutine(NightFlow.Instance.Night3PostWorkSequence());
+                }
 
                 yield return new WaitForSeconds(i == first ? firstCallDelay : betweenCallDelay);
                 yield return StartCoroutine(WaitCctvClosed());

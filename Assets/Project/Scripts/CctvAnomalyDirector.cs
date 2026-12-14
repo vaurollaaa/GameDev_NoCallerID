@@ -12,9 +12,8 @@ public class CctvAnomalyDirector : MonoBehaviour
     bool night2LeftFigureForCamera2;
     bool night2VisitedCamera1AfterMove;
     const float lensScareHeadHeight = 1.7f;
-    const float lensScareFaceDistance = 0.55f;
-    const float lensScareRearAngle = 50f;
-    const float lensScareHeadDrop = 0.33f;
+    const float lensScareFaceDistance = 0.38f;
+    const float lensScareHeadDrop = 0.02f;
 
     public int Night2Stage => night2Stage;
     public int Night3Stage => night3Stage;
@@ -72,8 +71,9 @@ public class CctvAnomalyDirector : MonoBehaviour
 
         if (GameState.Night == 3)
         {
-            if (night3Stage == 3) night3Stage = 4;
-            else if (night3Stage == 6) night3Stage = 7;
+            if (night3Stage == 1) night3Stage = 2;
+            else if (night3Stage == 4) night3Stage = 3;
+            else if (night3Stage == 5) night3Stage = 6;
         }
     }
 
@@ -166,30 +166,15 @@ public class CctvAnomalyDirector : MonoBehaviour
         if (night3Stage == 0 && oldFeed < 0 && feed == 0)
         {
             night3Stage = 1;
-            routine = StartCoroutine(FlickerAtFeed(0, flow.night3DistanceFirst, 4));
         }
-        else if (night3Stage == 1 && oldFeed == 0 && feed == 1)
-        {
-            night3Stage = 2;
-        }
-        else if (night3Stage == 2 && feed == 0 && (oldFeed == 1 || oldFeed < 0))
+        else if (night3Stage == 2 && oldFeed < 0 && feed == 0)
         {
             night3Stage = 3;
-            routine = StartCoroutine(FlickerAtFeed(0, flow.night3DistanceRevisit, 4));
         }
-        else if (night3Stage == 4 && oldFeed < 0 && feed == 0)
+        else if (night3Stage == 3 && feed == 2)
         {
-            night3Stage = 5;
-        }
-        else if (night3Stage == 5 && oldFeed == 0 && feed == 1)
-        {
-            night3Stage = 6;
-            routine = StartCoroutine(SignalLossAtFeed(1));
-        }
-        else if ((night3Stage == 6 || night3Stage == 7) && feed == 0)
-        {
-            night3Stage = 8;
-            routine = StartCoroutine(LensScareAtFeed(0));
+            night3Stage = 4;
+            routine = StartCoroutine(LensScareAtFeed(2));
         }
     }
 
@@ -224,7 +209,7 @@ public class CctvAnomalyDirector : MonoBehaviour
 
         while (cctv.GlobalSignalLossActive) yield return null;
 
-        flow.PlaceFigure(entity, feed, flow.night3DistanceRevisit, 0f);
+        flow.PlaceFigure(entity, feed, flow.night3DistanceRevisit, 0f, false);
         Vector3 approachFrom = entity.transform.position;
         PlaceInFrameNearLens(cctv.feeds[feed].camera, approachFrom, 0.45f);
         entity.SetActive(true);
@@ -245,6 +230,10 @@ public class CctvAnomalyDirector : MonoBehaviour
 
         entity.SetActive(false);
         cctv.TriggerGlobalSignalLoss(1.5f);
+        night3Stage = 5;
+        yield return new WaitForSecondsRealtime(0.8f);
+        if (cctv.IsOpen)
+            cctv.Close();
     }
 
     void PlaceFaceAtLens(Camera cam, float distance)
@@ -253,8 +242,7 @@ public class CctvAnomalyDirector : MonoBehaviour
         Vector3 toCam = ct.position - entity.transform.position;
         toCam.y = 0f;
         if (toCam.sqrMagnitude > 0.0001f)
-            entity.transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up)
-                * Quaternion.Euler(-lensScareRearAngle, 0f, 0f);
+            entity.transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up);
 
         Renderer body = entity.GetComponentInChildren<Renderer>();
         Vector3 target = ct.position + ct.forward * distance - ct.up * lensScareHeadDrop;
@@ -290,18 +278,6 @@ public class CctvAnomalyDirector : MonoBehaviour
         look.y = 0f;
         if (look.sqrMagnitude > 0.01f)
             entity.transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
-    }
-
-    IEnumerator SignalLossAtFeed(int feed)
-    {
-        if (!cctv || cctv.feeds == null || feed < 0
-            || feed >= cctv.feeds.Length || !cctv.feeds[feed].camera)
-            yield break;
-
-        cctv.Glitch(0.7f, 1f);
-        flow.PlayStaticCue();
-        cctv.TriggerGlobalSignalLoss(1.2f);
-        yield return null;
     }
 
     void ShowAt(Vector3 position, Vector3 lookAt)
