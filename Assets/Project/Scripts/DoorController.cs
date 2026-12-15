@@ -1,4 +1,6 @@
+using System.Collections;
 using UnityEngine;
+using UnityEngine.Events;
 
 public class DoorController : MonoBehaviour
 {
@@ -7,6 +9,8 @@ public class DoorController : MonoBehaviour
     public bool rotateAroundWorldUp = false;
     public bool useBoundsHinge = false;
     public bool hingeAtMax = false;
+    [Min(0f)] public float openPreparationDelay = 0f;
+    [SerializeField] private AnomalySit openingSequence;
 
     [Header("Audio")]
     public AudioClip creakClip;
@@ -15,7 +19,13 @@ public class DoorController : MonoBehaviour
     [Range(0f, 1f)] public float closeImpactVolume = 1f;
     public bool randomizePitch = true;
 
+    [Header("Events")]
+    public UnityEvent onOpening = new UnityEvent();
+    public UnityEvent onOpened = new UnityEvent();
+
     public bool IsOpen { get; private set; }
+    public bool IsMoving => t < 1f;
+    public bool IsClosed => !IsMoving && Mathf.Abs(current) < 0.01f && Mathf.Abs(target) < 0.01f;
 
     Quaternion closedRot;
     AudioSource audioSource;
@@ -28,6 +38,7 @@ public class DoorController : MonoBehaviour
     float dur = 1f;
     float t = 1f;
     bool closeImpactPending;
+    bool openingPending;
 
     void Start()
     {
@@ -66,10 +77,38 @@ public class DoorController : MonoBehaviour
 
     public void Toggle()
     {
+        if (openingPending || IsMoving) return;
         MoveTo(IsOpen ? 0f : openAngle, duration);
     }
 
     public void MoveTo(float angle, float time)
+    {
+        bool openingNow = Mathf.Abs(angle) > 1f && !IsOpen;
+        if (openingNow && openingPending) return;
+
+        bool prepareAnomaly = openingNow
+            && openPreparationDelay > 0f
+            && openingSequence
+            && openingSequence.CanPrepareBeforeDoorOpens;
+        if (prepareAnomaly)
+        {
+            openingPending = true;
+            if (onOpening != null) onOpening.Invoke();
+            StartCoroutine(OpenAfterPreparation(angle, time));
+            return;
+        }
+
+        BeginMove(angle, time);
+    }
+
+    private IEnumerator OpenAfterPreparation(float angle, float time)
+    {
+        yield return new WaitForSeconds(openPreparationDelay);
+        openingPending = false;
+        BeginMove(angle, time);
+    }
+
+    private void BeginMove(float angle, float time)
     {
         if (creakClip && Mathf.Abs(angle - current) > 1f)
         {
@@ -88,7 +127,10 @@ public class DoorController : MonoBehaviour
             audioSource.PlayOneShot(creakClip, creakVolume);
         }
 
+        bool openingNow = Mathf.Abs(angle) > 1f && !IsOpen;
         IsOpen = Mathf.Abs(angle) > 1f;
+        if (openingNow)
+            onOpened.Invoke();
         startAngle = current;
         target = angle;
         closeImpactPending = closeImpactClip && Mathf.Abs(angle) <= 1f && Mathf.Abs(current) > 1f;
@@ -120,6 +162,8 @@ public class DoorController : MonoBehaviour
             closeImpactPending = false;
             PlayCloseImpact();
         }
+        if (t >= 1f)
+            IsOpen = Mathf.Abs(target) > 0.01f;
     }
 
     void PlayCloseImpact()

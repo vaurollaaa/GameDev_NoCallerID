@@ -51,6 +51,9 @@ public class LightSwitch : MonoBehaviour
 
     bool CanInteract()
     {
+        if (GameState.Night == 2 && NightFlow.Instance != null
+            && NightFlow.Instance.Night2ObjectiveStage == 9)
+            return false;
         if (requiresSitting && !playerScript.isSitting)
             return false;
 

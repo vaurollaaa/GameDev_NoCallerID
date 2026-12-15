@@ -195,6 +195,12 @@ public class CCTVSystem : MonoBehaviour
         }
         if (paused) return;
 
+        if (GameState.Night == 2 && IsOpen)
+        {
+            Close();
+            return;
+        }
+
         clock += Time.deltaTime;
 
         var kb = Keyboard.current;
@@ -255,6 +261,7 @@ public class CCTVSystem : MonoBehaviour
 
     public void Open()
     {
+        if (GameState.Night == 2) return;
         if (IsOpen || closing || feeds == null || feeds.Length == 0) return;
 
         IsOpen = true;

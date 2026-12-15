@@ -8,6 +8,9 @@ using TMPro;
 
 public partial class NightFlow : MonoBehaviour
 {
+    int night2ObjectiveStage;
+    public int Night2ObjectiveStage => night2ObjectiveStage;
+
     public IEnumerator PreCallSequence(int night)
     {
         ResetCctvTracking();
@@ -17,11 +20,47 @@ public partial class NightFlow : MonoBehaviour
 
         if (night == 2)
         {
-            if (!HasCctvStorySetup()) yield break;
-            yield return StartCoroutine(Night2CctvSequence());
-            yield return StartCoroutine(Night2Blackout());
+            SetNight2ObjectiveStage(2);
+            yield break;
         }
         ObjectiveBar.Hide();
+    }
+
+    public void SetNight2ObjectiveStage(int stage, string detail = null)
+    {
+        if (GameState.Night != 2) return;
+        night2ObjectiveStage = Mathf.Clamp(stage, 0, 15);
+        if (night2ObjectiveStage == 10)
+        {
+            ObjectiveBar.Hide();
+            return;
+        }
+        ObjectiveBar.Set(() => Night2ObjectiveText(detail));
+    }
+
+    string Night2ObjectiveText(string detail)
+    {
+        string key = night2ObjectiveStage switch
+        {
+            0 => "night2.obj.enter",
+            1 => "night2.obj.sit",
+            2 => "night2.obj.call",
+            3 => "night2.obj.goOffice",
+            4 => "ark.obj.backKiosk",
+            5 => "night2.obj.sit",
+            6 => "obj.work",
+            7 => "night2.obj.exitKiosk",
+            8 => "night2.obj.returnChair",
+            9 => "night2.obj.closeKioskDoor",
+            11 => "night2.obj.standUpQ",
+            12 => "night2.obj.openDoor",
+            13 => "night2.obj.goDoor",
+            14 => "night2.obj.sendPackage",
+            15 => "night2.obj.continueWorking",
+            _ => "ark.obj.backKiosk"
+        };
+        string text = Loc.T(key);
+        return string.IsNullOrWhiteSpace(detail) ? text : text + "\n" + detail;
     }
 
     bool HasCctvStorySetup()

@@ -33,6 +33,18 @@ public class DoorInteract : MonoBehaviour
 
     void Update()
     {
+        NightFlow flow = NightFlow.Instance;
+        bool closeKioskOnly = GameState.Night == 2 && flow != null && flow.Night2ObjectiveStage == 9;
+        int stage = flow != null ? flow.Night2ObjectiveStage : -1;
+        bool allowed = GameState.Night != 2 || flow == null || stage == 0 || stage == 3
+            || stage == 4 || closeKioskOnly || stage == 7 || stage == 8 || stage == 11
+            || stage == 12 || stage == 13 || stage == 14 || stage == 15;
+        if (!allowed)
+        {
+            currentDoor = null;
+            if (promptText != null) promptText.gameObject.SetActive(false);
+            return;
+        }
         currentDoor = null;
         string hitName = "-";
 
@@ -80,6 +92,10 @@ public class DoorInteract : MonoBehaviour
             }
         }
 
+        if (GameState.Night == 2 && (stage == 0 || closeKioskOnly)
+            && currentDoor != flow.entranceDoor)
+            currentDoor = null;
+
         if (promptText != null)
         {
             promptText.gameObject.SetActive(currentDoor != null);
@@ -93,7 +109,8 @@ public class DoorInteract : MonoBehaviour
         {
             if (debug) Debug.Log("E ditekan. Terkena: " + hitName +
                                  " | pintu: " + (currentDoor ? currentDoor.name : "tidak ada"));
-            if (currentDoor != null) currentDoor.Toggle();
+            if (currentDoor != null && (!closeKioskOnly || currentDoor == flow.entranceDoor)
+                && (!closeKioskOnly || currentDoor.IsOpen)) currentDoor.Toggle();
         }
     }
 }

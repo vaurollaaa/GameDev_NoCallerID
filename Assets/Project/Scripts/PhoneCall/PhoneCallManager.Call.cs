@@ -105,7 +105,16 @@ public partial class PhoneCallManager : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        if (ExpeditionNext(index) && shields > 0)
+        bool startExpedition = ExpeditionNext(index) && shields > 0;
+        if (startExpedition && GameState.Night == 2)
+        {
+            if (InnerMonologue.Instance)
+                yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait("night2.packageRemember"));
+            if (NightFlow.Instance)
+                NightFlow.Instance.SetNight2ObjectiveStage(3);
+        }
+
+        if (startExpedition)
         {
             foreach (var m in disableWhileSeated) if (m) m.enabled = true;
             yield return StartCoroutine(ExpeditionQuest.Instance.Run());
@@ -115,7 +124,13 @@ public partial class PhoneCallManager : MonoBehaviour
         }
     }
 
-    bool ExpeditionNext(int index) => index == 0 && !GameState.ExpeditionDone && ExpeditionQuest.Instance != null;
+    bool ExpeditionNext(int index)
+    {
+        if (ExpeditionQuest.Instance == null) return false;
+        if (GameState.Night == 2)
+            return index == GameState.FirstCallIndex;
+        return index == 0 && !GameState.ExpeditionDone;
+    }
 
     IEnumerator PlayVerification(int index, CallData call)
     {

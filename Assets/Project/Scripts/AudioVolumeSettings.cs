@@ -158,6 +158,7 @@ public class AudioVolumeSettings : MonoBehaviour
         if (!source.loop) return false;
         ShieldEnvironment environment = source.GetComponentInParent<ShieldEnvironment>();
         if (environment) return environment.IsMusicSource(source);
+        if (PhoneCallManager.IsCallAudio(source)) return false;
         if (source.GetComponentInParent<PhoneRinger>() ||
             source.GetComponentInParent<PhoneCallManager>() ||
             source.GetComponentInParent<CCTVSystem>())

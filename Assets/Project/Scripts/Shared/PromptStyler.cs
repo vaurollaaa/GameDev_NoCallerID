@@ -23,7 +23,7 @@ public class PromptStyler : MonoBehaviour
     void Apply()
     {
         var names = new StringBuilder();
-        foreach (TMP_Text t in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (TMP_Text t in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include))
         {
             if (!Match(t)) continue;
 
