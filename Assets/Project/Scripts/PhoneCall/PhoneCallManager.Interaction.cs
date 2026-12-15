@@ -53,7 +53,10 @@ public partial class PhoneCallManager : MonoBehaviour
     {
         ringing = true;
         answered = false;
-        ObjectiveBar.Set(() => Loc.T("ark.obj.answer"));
+        if (GameState.Night == 2 && NightFlow.Instance)
+            NightFlow.Instance.SetNight2ObjectiveStage(2);
+        else
+            ObjectiveBar.Set(() => Loc.T("ark.obj.answer"));
         ringAudio.Play();
 
         Quaternion startRot = phone.localRotation;

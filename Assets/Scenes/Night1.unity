@@ -6663,12 +6663,8 @@ MonoBehaviour:
   holdTime: 2.2
   posY: 330
   sortingOrder: 200
-  blipClip: {fileID: 8300000, guid: e53eb33933499bf4d8e04f58ead7a234, type: 3}
+  blipClip: {fileID: 8300000, guid: 72056fe1de0d3ad42b7353939cae2b0d, type: 3}
   blipVolume: 0.35
-  voiceLines: []
-  voiceVolume: 1
-  blipEvery: 2
-  blipPitch: {x: 0.92, y: 1.08}
 --- !u!4 &497811917
 Transform:
   m_ObjectHideFlags: 0
@@ -15282,6 +15278,10 @@ MonoBehaviour:
   knockClip: {fileID: 0}
   jumpscareClip: {fileID: 8300000, guid: d9b75f4c1ea856d2c35294f60b8ec037, type: 3}
   sfxVolume: 0.9
+  night3KeyboardClip: {fileID: 0}
+  night3FallingObjectClip: {fileID: 0}
+  night3FallingFollowupClip: {fileID: 0}
+  night3KeyboardVolume: 1
   canvasObj: {fileID: 173761742}
   blackImage: {fileID: 423443367}
   titleObj: {fileID: 514114501}

@@ -52,6 +52,26 @@ public partial class PhoneCallManager : MonoBehaviour
         Cursor.visible = false;
     }
 
+    /// <summary>Stops an active call sequence before a Night 2 debug teleport.</summary>
+    public void CancelForNight2Debug()
+    {
+        if (GameState.Night != 2) return;
+
+        StopAllCoroutines();
+        if (ringAudio) ringAudio.Stop();
+        ringing = false;
+        answered = false;
+        choosing = false;
+        currentCall = -1;
+
+        if (panelCall) panelCall.SetActive(false);
+        if (btnContinue) btnContinue.gameObject.SetActive(false);
+        if (tipText) tipText.gameObject.SetActive(false);
+        foreach (var m in disableDuringCall) if (m) m.enabled = true;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
     void EnsureSeatedAtDesk()
     {
         ChairInteract chair = FindAnyObjectByType<ChairInteract>();
@@ -97,9 +117,16 @@ public partial class PhoneCallManager : MonoBehaviour
                 yield return StartCoroutine(WaitCctvClosed());
                 yield return StartCoroutine(WaitWorkFinished());
                 yield return StartCoroutine(RingUntilAnswered());
+                if (GameState.Night == 2 && NightFlow.Instance)
+                    NightFlow.Instance.SetNight2ObjectiveStage(2);
 
                 int shieldsBefore = shields;
                 yield return StartCoroutine(RunCall(i));
+
+                // Night 2 has one opening call. The expedition and its follow-up
+                // sequence are the rest of this night, so never begin another call.
+                if (GameState.Night == 2 && GameState.ExpeditionDone)
+                    yield break;
 
                 if (env && shields > 0 && shields != shieldsBefore)
                     env.SetShield(shields);

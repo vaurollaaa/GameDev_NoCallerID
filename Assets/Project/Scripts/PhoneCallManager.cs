@@ -97,6 +97,9 @@ public partial class PhoneCallManager : MonoBehaviour
     public bool IsRinging => ringing;
     public bool InCall => currentCall >= 0;
 
+    public static bool IsCallAudio(AudioSource source) =>
+        Instance != null && Instance.ringAudio == source;
+
     static readonly Color32 CallPanelColor = new Color32(15, 19, 24, 248);
     static readonly Color32 CallButtonColor = new Color32(40, 48, 58, 255);
 

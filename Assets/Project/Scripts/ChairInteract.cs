@@ -48,6 +48,9 @@ public class ChairInteract : MonoBehaviour
     private bool gameStarted = false;
 
     public bool IsSitting => isSitting;
+    public bool StandUpAnimationComplete => playerAnimator == null
+        || (!playerAnimator.IsInTransition(0)
+            && playerAnimator.GetCurrentAnimatorStateInfo(0).IsName("Breathing Idle"));
 
     private Vector3 originalPos;
     private Quaternion originalRot;
@@ -65,7 +68,9 @@ public class ChairInteract : MonoBehaviour
 
         if (!isSitting)
         {
-            bool canSit = (!requireLookAt || IsLookingAtChair()) && (sitGate == null || sitGate());
+            bool closeDoorObjective = GameState.Night == 2 && NightFlow.Instance != null
+                && NightFlow.Instance.Night2ObjectiveStage == 9;
+            bool canSit = !closeDoorObjective && (!requireLookAt || IsLookingAtChair()) && (sitGate == null || sitGate());
 
             if (interactUI != null && interactUI.activeSelf != canSit)
                 interactUI.SetActive(canSit);

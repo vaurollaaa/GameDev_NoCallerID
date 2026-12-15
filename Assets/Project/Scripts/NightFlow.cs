@@ -1,9 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using TMPro;
 
 public partial class NightFlow : MonoBehaviour
 {
@@ -21,7 +21,9 @@ public partial class NightFlow : MonoBehaviour
 
     [Header("Anomali CCTV")]
     public GameObject entityCctv;
-    [HideInInspector] public GameObject entityCctvPrefab;
+
+    [HideInInspector]
+    public GameObject entityCctvPrefab;
     public float night2DistanceFirst = 18f;
     public float night2DistanceRevisit = 13f;
     public float night3DistanceFirst = 18f;
@@ -49,29 +51,43 @@ public partial class NightFlow : MonoBehaviour
 
     [Header("Night 2 - Lampu Padam")]
     public float blackoutDelay = 3f;
+
     [Tooltip("Titik bayangan di luar jendela (Empty GameObject)")]
     public Transform windowFigurePoint;
 
     [Header("Kabut")]
-    [HideInInspector] public HorrorFog fog;
+    [HideInInspector]
+    public HorrorFog fog;
     public HorrorFog fogPrefab;
 
     [Header("Audio (opsional)")]
     public AudioClip nightStartClip;
+
     [Tooltip("Background music yang diputar berulang selama gameplay malam.")]
     public AudioClip gameplayMusicClip;
-    [Range(0f, 1f)] public float gameplayMusicVolume = 0.35f;
+
+    [Range(0f, 1f)]
+    public float gameplayMusicVolume = 0.35f;
     public AudioClip pcNotifyClip;
     public AudioClip blackoutClip;
     public AudioClip fallClip;
     public AudioClip knockClip;
     public AudioClip jumpscareClip;
-    [Range(0f, 1f)] public float sfxVolume = 0.9f;
-    [SerializeField] private AudioClip night3KeyboardClip;
-    [SerializeField] private AudioClip night3TextClip;
-    [SerializeField] private AudioClip night3FallingObjectClip;
-    [SerializeField] private AudioClip night3FallingFollowupClip;
-    [SerializeField, Range(0f, 1f)] private float night3KeyboardVolume = 1f;
+
+    [Range(0f, 1f)]
+    public float sfxVolume = 0.9f;
+
+    [SerializeField]
+    private AudioClip night3KeyboardClip;
+
+    [SerializeField]
+    private AudioClip night3FallingObjectClip;
+
+    [SerializeField]
+    private AudioClip night3FallingFollowupClip;
+
+    [SerializeField, Range(0f, 1f)]
+    private float night3KeyboardVolume = 1f;
 
     static readonly Color Ivory = new Color(0.93f, 0.91f, 0.86f, 1f);
     static readonly Color Muted = new Color(0.62f, 0.64f, 0.68f, 1f);
@@ -84,7 +100,10 @@ public partial class NightFlow : MonoBehaviour
     public GameObject titleObj;
     public TMP_Text titleText;
     public TMP_Text subText;
-    [Tooltip("Tidak dipakai lagi (kartu hasil pindah ke ResultScene). Kalau masih ada di scene, otomatis disembunyikan")]
+
+    [Tooltip(
+        "Tidak dipakai lagi (kartu hasil pindah ke ResultScene). Kalau masih ada di scene, otomatis disembunyikan"
+    )]
     public GameObject cardObj;
     public GameObject bannerObj;
     public TMP_Text bannerTitle;
@@ -99,6 +118,7 @@ public partial class NightFlow : MonoBehaviour
     Coroutine bannerRoutine;
     bool uiReady;
     bool busy;
+    bool debugSkipNight2Startup;
     bool titleLive;
     int titleNight = 1;
     System.Func<string> bannerTitleProvider;
@@ -107,6 +127,28 @@ public partial class NightFlow : MonoBehaviour
     AudioClip staticCue;
 
     public bool Busy => busy;
+
+    public void DebugSkipNight2StartupForTest()
+    {
+        if (GameState.Night != 2)
+            return;
+        debugSkipNight2Startup = true;
+        doorOpenedSeen = true;
+    }
+
+    bool ConsumeNight2DebugSkip()
+    {
+        if (!debugSkipNight2Startup)
+            return false;
+        debugSkipNight2Startup = false;
+        if (player)
+            player.enabled = true;
+        if (HUDManager.Instance)
+            HUDManager.Instance.ShowExplore();
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+        return true;
+    }
 
     AudioSource sfx;
     AudioSource gameplayMusic;
@@ -119,14 +161,24 @@ public partial class NightFlow : MonoBehaviour
     {
         Instance = this;
 
-        if (SceneManager.sceneCount > 1) { enabled = false; return; }
+        if (SceneManager.sceneCount > 1)
+        {
+            enabled = false;
+            return;
+        }
 
 #if UNITY_EDITOR
-        if (debugStartNight > 1 && GameState.Night == 1 && !GameState.ResumeNextNight && !GameState.WakeAtDesk)
+        if (
+            debugStartNight > 1
+            && GameState.Night == 1
+            && !GameState.ResumeNextNight
+            && !GameState.WakeAtDesk
+        )
         {
             int startNight = Mathf.Clamp(debugStartNight, 2, GameState.TotalNights);
             int guard = 0;
-            while (GameState.Night < startNight && guard++ < GameState.TotalNights) GameState.NextNight();
+            while (GameState.Night < startNight && guard++ < GameState.TotalNights)
+                GameState.NextNight();
 
             int skippedCalls = GameState.FirstCallIndex;
             GameState.History.Clear();
@@ -139,13 +191,15 @@ public partial class NightFlow : MonoBehaviour
         }
 #endif
 
-        if (HasSceneUI()) EnsureOverlay(0f);
+        if (HasSceneUI())
+            EnsureOverlay(0f);
     }
 
     void Start()
     {
         ResultData.GameSceneName = gameObject.scene.name;
-        if (HUDManager.Instance) HUDManager.Instance.gameSceneName = gameObject.scene.name;
+        if (HUDManager.Instance)
+            HUDManager.Instance.gameSceneName = gameObject.scene.name;
         Loc.Changed += OnLanguageChanged;
 
         sfx = gameObject.AddComponent<AudioSource>();
@@ -157,8 +211,10 @@ public partial class NightFlow : MonoBehaviour
         gameplayMusic.spatialBlend = 0f;
         staticCue = CreateStaticCue();
 
-        if (!cctv) cctv = FindAnyObjectByType<CCTVSystem>();
-        if (!player) player = FindAnyObjectByType<MaleChara>();
+        if (!cctv)
+            cctv = FindAnyObjectByType<CCTVSystem>();
+        if (!player)
+            player = FindAnyObjectByType<MaleChara>();
         if (cctv)
         {
             cctv.FeedChanged += OnFeedChanged;
@@ -166,7 +222,11 @@ public partial class NightFlow : MonoBehaviour
         }
 
         if (!fog && fogPrefab)
-            fog = Instantiate(fogPrefab, fogPrefab.transform.position, fogPrefab.transform.rotation);
+            fog = Instantiate(
+                fogPrefab,
+                fogPrefab.transform.position,
+                fogPrefab.transform.rotation
+            );
 
         GameObject entitySource = entityCctv ? entityCctv : entityCctvPrefab;
         if (entitySource && !entitySource.scene.IsValid())
@@ -180,21 +240,32 @@ public partial class NightFlow : MonoBehaviour
         director = gameObject.AddComponent<CctvAnomalyDirector>();
         director.Init(this, cctv);
 
+        if (GameState.Night == 2 && !InnerMonologue.Instance)
+            new GameObject("InnerMonologue").AddComponent<InnerMonologue>();
+
+        if (GameState.Night == 2)
+        {
+            ComputerInteract computerWork = ComputerInteract.Instance;
+            if (!computerWork) computerWork = FindAnyObjectByType<ComputerInteract>();
+            if (computerWork)
+                computerWork.ConfigureNight2Work();
+        }
+
         if (GameState.Night == 3)
         {
             EnsureNight3WorkSystems();
             InnerMonologue monologue = InnerMonologue.Instance;
             if (!monologue)
                 monologue = new GameObject("InnerMonologue").AddComponent<InnerMonologue>();
-            monologue.ConfigureBlipAudio(night3TextClip, 0.35f, true);
         }
 
-        if (GameState.WakeAtDesk) return;
+        if (GameState.WakeAtDesk)
+            return;
 
         EnsureOverlay(0f);
         blackImage.color = new Color(0f, 0f, 0f, 1f);
 
-        if (GameState.ResumeNextNight)
+        if (GameState.ResumeNextNight || GameState.Night > 1)
         {
             GameState.ResumeNextNight = false;
             StartCoroutine(ResumeNightIntro());
@@ -211,10 +282,10 @@ public partial class NightFlow : MonoBehaviour
             cctv.FeedChanged -= OnFeedChanged;
             cctv.Closed -= OnCctvClosed;
         }
-        if (staticCue) Destroy(staticCue);
+        if (staticCue)
+            Destroy(staticCue);
         ReleaseNight3TitleBackdrop();
     }
 
     ObjectiveBarUI objBar;
-
 }

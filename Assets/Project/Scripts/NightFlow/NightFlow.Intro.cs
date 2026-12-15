@@ -83,6 +83,74 @@ public partial class NightFlow : MonoBehaviour
             ObjectiveBar.Set(() => Loc.T("night3.objective.sitWork"));
             yield return new WaitUntil(() => chair.IsSitting);
         }
+        else if (GameState.Night == 2)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            yield return StartCoroutine(Fade(1f, 0f, screenFade));
+            if (InnerMonologue.Instance)
+                yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait(
+                    "night2.intro.1",
+                    "night2.intro.2",
+                    "night2.intro.3"));
+
+            if (ConsumeNight2DebugSkip())
+            {
+                busy = false;
+                yield break;
+            }
+
+            if (!chair)
+            {
+                Debug.LogError("NightFlow requires a ChairInteract for the Night 2 start objective.", this);
+                busy = false;
+                yield break;
+            }
+
+            if (player) player.enabled = true;
+            if (HUDManager.Instance) HUDManager.Instance.ShowExplore();
+            doorOpenedSeen = false;
+
+            if (entranceDoor)
+            {
+                SetNight2ObjectiveStage(0);
+                while (!PlayerInside() && !debugSkipNight2Startup)
+                {
+                    TrackDoor();
+                    yield return null;
+                }
+
+                SetNight2ObjectiveStage(12);
+                while (!(entranceDoor.IsOpen && !entranceDoor.IsMoving) && !debugSkipNight2Startup)
+                {
+                    TrackDoor();
+                    yield return null;
+                }
+
+                SetNight2ObjectiveStage(9);
+                while (!entranceDoor.IsClosed && !debugSkipNight2Startup)
+                {
+                    TrackDoor();
+                    yield return null;
+                }
+            }
+
+            if (ConsumeNight2DebugSkip())
+            {
+                busy = false;
+                yield break;
+            }
+
+            SetNight2ObjectiveStage(1);
+            yield return new WaitUntil(() => chair.IsSitting || debugSkipNight2Startup);
+            if (ConsumeNight2DebugSkip())
+            {
+                busy = false;
+                yield break;
+            }
+            SetNight2ObjectiveStage(2);
+            if (HUDManager.Instance) HUDManager.Instance.ShowSeated();
+        }
         else
         {
             if (InnerMonologue.Instance)
