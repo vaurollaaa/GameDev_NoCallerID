@@ -42,17 +42,17 @@ public partial class NightFlow : MonoBehaviour
     {
         string key = night2ObjectiveStage switch
         {
-            0 => "night2.obj.enter",
-            1 => "night2.obj.sit",
-            2 => "night2.obj.call",
-            3 => "night2.obj.goOffice",
+            0 => "ark.obj.enter",
+            1 => "ark.obj.sit",
+            2 => "ark.obj.answer",
+            3 => "ark.obj.goOffice",
             4 => "ark.obj.backKiosk",
-            5 => "night2.obj.sit",
+            5 => "ark.obj.sit",
             6 => "obj.work",
             7 => "night2.obj.exitKiosk",
-            8 => "night2.obj.returnChair",
-            9 => "night2.obj.closeKioskDoor",
-            11 => "night2.obj.standUpQ",
+            8 => "ark.obj.backDesk",
+            9 => "ark.obj.closeDoor",
+            11 => "ark.obj.standUp",
             12 => "night2.obj.openDoor",
             13 => "night2.obj.goDoor",
             14 => "night2.obj.sendPackage",
@@ -114,6 +114,8 @@ public partial class NightFlow : MonoBehaviour
 
         ObjectiveBar.Set(() => Loc.T("ark.obj.lightsBack"));
         yield return new WaitUntil(() => ceilingSwitch == null || ceilingSwitch.IsOn);
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
         if (fog) fog.StopFog();
 
         yield return new WaitForSeconds(0.4f);
@@ -126,6 +128,8 @@ public partial class NightFlow : MonoBehaviour
 
         ObjectiveBar.Set(() => Loc.T("ark.obj.backDesk"));
         yield return new WaitUntil(() => chair == null || chair.IsSitting);
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
         if (phone) phone.SetWalking(false);
         ObjectiveBar.Hide();
     }

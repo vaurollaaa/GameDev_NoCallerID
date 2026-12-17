@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -63,8 +64,21 @@ public class ExpeditionQuest : MonoBehaviour
     public AudioClip wrongClip;
     public AudioClip doneClip;
 
+    [Header("Night 2 officer visit")]
+    public AudioClip night2OfficerStingClip;
+    [Range(0f, 1f)] public float night2OfficerStingVolume = 1f;
+    [Min(0.5f)] public float night2OfficerWalkSpeed = 3f;
+    public Transform[] night2OfficerReturnPath;
+    [Min(0f)] public float night2OfficerAppearDelay = 0.6f;
+    [Min(0.5f)] public float night2OfficerSpawnDistance = 2.2f;
+    [Range(30f, 150f)] public float night2OfficerLookAwayAngle = 70f;
+    [Min(1f)] public float night2OfficerLookAwayTimeout = 10f;
+    [Min(0f)] public float night2OfficerSnapTime = 0.08f;
+
     [Header("Audio Suara Petugas")]
     public AudioClip Voice;
+    public AudioClip night2OfficerLine07Clip;
+    public AudioClip night2OfficerLine19Clip;
 
     [Range(0f, 1f)]
     public float voiceVolume = 1f;
@@ -265,6 +279,8 @@ public class ExpeditionQuest : MonoBehaviour
         Loc.Changed -= refreshStandPrompt;
         SetPrompt(null);
         chair.StandUp();
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
 
         if (marker)
             marker.SetActive(true);
@@ -285,6 +301,8 @@ public class ExpeditionQuest : MonoBehaviour
         SetPrompt(null);
         if (marker)
             marker.SetActive(false);
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
         if (GameState.Night == 2 && NightFlow.Instance)
             NightFlow.Instance.SetNight2ObjectiveStage(3);
         else
@@ -297,6 +315,8 @@ public class ExpeditionQuest : MonoBehaviour
             );
 
         yield return new WaitUntil(() => chair.IsSitting);
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
 
         GameState.ExpeditionDone = true;
         if (GameState.Night == 2 && NightFlow.Instance)
@@ -322,6 +342,7 @@ public class ExpeditionQuest : MonoBehaviour
         }
 
         StopAllCoroutines();
+        DebugRecordNight2Calls();
         if (PhoneCallManager.Instance) PhoneCallManager.Instance.CancelForNight2Debug();
         night2PackageQuestRunning = false;
         night2ReturnSequenceRunning = false;
@@ -377,6 +398,7 @@ public class ExpeditionQuest : MonoBehaviour
         }
 
         StopAllCoroutines();
+        DebugRecordNight2Calls();
         if (PhoneCallManager.Instance) PhoneCallManager.Instance.CancelForNight2Debug();
         enabled = true;
         night2PackageQuestRunning = false;
@@ -464,7 +486,11 @@ public class ExpeditionQuest : MonoBehaviour
             {
                 chair.StandUp();
                 yield return new WaitUntil(() => chair.StandUpAnimationComplete);
+                ObjectiveBar.MarkCurrentDone();
+                yield return new WaitForSeconds(0.5f);
             }
+            if (PhoneCallManager.Instance) PhoneCallManager.Instance.SetWalking(true);
+            if (player) player.enabled = true;
         }
 
         if (!skipStandUp && night2KioskDoor && NightFlow.Instance)
@@ -473,13 +499,19 @@ public class ExpeditionQuest : MonoBehaviour
             if (player)
             {
                 yield return new WaitUntil(() => IsPlayerNearDoor(night2KioskDoor, 2.5f));
+                ObjectiveBar.MarkCurrentDone();
+                yield return new WaitForSeconds(0.5f);
             }
 
             NightFlow.Instance.SetNight2ObjectiveStage(12);
             yield return new WaitUntil(() => night2KioskDoor.IsOpen && !night2KioskDoor.IsMoving);
+            ObjectiveBar.MarkCurrentDone();
+            yield return new WaitForSeconds(0.5f);
 
             NightFlow.Instance.SetNight2ObjectiveStage(9);
             yield return new WaitUntil(() => night2KioskDoor.IsClosed);
+            ObjectiveBar.MarkCurrentDone();
+            yield return new WaitForSeconds(0.5f);
         }
 
         if (marker)
@@ -500,6 +532,8 @@ public class ExpeditionQuest : MonoBehaviour
             yield return null;
         }
 
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
         yield return StartCoroutine(RunNight2ReturnSequence());
     }
 
@@ -549,6 +583,8 @@ public class ExpeditionQuest : MonoBehaviour
 
         if (chair)
             yield return new WaitUntil(() => chair.IsSitting);
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
         GameState.ExpeditionDone = true;
         if (NightFlow.Instance) NightFlow.Instance.SetNight2ObjectiveStage(6);
         if (ComputerInteract.Instance) ComputerInteract.Instance.UnlockNight2Work();
@@ -561,6 +597,8 @@ public class ExpeditionQuest : MonoBehaviour
         // expedition flow alive until the work system reports completion.
         night2WorkCompleted = false;
         yield return new WaitUntil(() => night2WorkCompleted);
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
         yield return StartCoroutine(Night2PostWorkDoorKnocks());
     }
 
@@ -569,6 +607,26 @@ public class ExpeditionQuest : MonoBehaviour
     {
         if (GameState.Night != 2 || night2WorkCompleted) return;
         night2WorkCompleted = true;
+    }
+
+    void DebugRecordNight2Calls()
+    {
+        int last = GameState.FirstCallIndex + GameState.CallCount;
+        for (int i = 0; i < last; i++)
+        {
+            bool exists = false;
+            foreach (CallRecord record in GameState.History)
+            {
+                if (record.index == i)
+                {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists)
+                GameState.History.Add(new CallRecord { index = i, correct = true });
+        }
+        GameState.SaveProgress();
     }
 
     /// <summary>F7 test shortcut: start the post-work knock sequence from the kiosk chair.</summary>
@@ -586,7 +644,14 @@ public class ExpeditionQuest : MonoBehaviour
         }
 
         StopAllCoroutines();
+        DebugRecordNight2Calls();
         if (PhoneCallManager.Instance) PhoneCallManager.Instance.CancelForNight2Debug();
+        if (NightFlow.Instance)
+        {
+            NightFlow.Instance.StopAllCoroutines();
+        }
+        if (InnerMonologue.Instance) InnerMonologue.Instance.StopAllCoroutines();
+        if (night2SitAnomaly) night2SitAnomaly.StopAllCoroutines();
         night2PackageQuestRunning = false;
         night2ReturnSequenceRunning = false;
         night2PostWorkSequenceRunning = false;
@@ -604,6 +669,12 @@ public class ExpeditionQuest : MonoBehaviour
         if (panelNotebook) panelNotebook.SetActive(false);
         if (panelOfficer) panelOfficer.SetActive(false);
         if (dialogueNextIndicator) dialogueNextIndicator.gameObject.SetActive(false);
+        if (HUDManager.Instance)
+        {
+            HUDManager.Instance.hudExplore.SetActive(false);
+            HUDManager.Instance.hudSeated.SetActive(false);
+            HUDManager.Instance.panelResult.SetActive(false);
+        }
 
         enabled = true;
         player.enabled = true;
@@ -624,6 +695,7 @@ public class ExpeditionQuest : MonoBehaviour
         if (HUDManager.Instance) HUDManager.Instance.ShowSeated();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        Time.timeScale = 1f;
         StartCoroutine(Night2PostWorkDoorKnocks());
     }
 
@@ -641,18 +713,283 @@ public class ExpeditionQuest : MonoBehaviour
 
         if (NightFlow.Instance) NightFlow.Instance.SetNight2ObjectiveStage(8);
         if (chair) yield return new WaitUntil(() => chair.IsSitting);
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
 
         yield return StartCoroutine(CloseNight2Door());
         yield return new WaitForSeconds(night2SecondKnockDelay);
         PlayNight2Knock(night2SecondKnockVolume, night2SecondKnockPitch);
         yield return ShowNight2Monologue("night2.doorKnock.2.question");
         yield return StartCoroutine(Night2CheckOutsideAndReturnToChair());
-        yield return ShowNight2Monologue("night2.doorKnock.2.empty");
+        yield return StartCoroutine(Night2OfficerVisit());
 
         if (NightFlow.Instance) NightFlow.Instance.SetNight2ObjectiveStage(8);
         if (chair) yield return new WaitUntil(() => chair.IsSitting);
-        if (NightFlow.Instance) NightFlow.Instance.SetNight2ObjectiveStage(10);
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
+        ObjectiveBar.Hide();
+
+        // Closing monologue after returning to chair
+        if (InnerMonologue.Instance)
+            yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait(
+                "night2.outro.1", "night2.outro.2", "night2.outro.3", "night2.outro.4"
+            ));
+
+        // Direct end-of-night transition (same path as Night 1 / old Night 2)
+        if (NightFlow.Instance)
+            yield return StartCoroutine(NightFlow.Instance.NightTransition(2));
+
         night2PostWorkSequenceRunning = false;
+    }
+
+    IEnumerator Night2OfficerVisit()
+    {
+        if (!officer || !player)
+        {
+            Debug.LogError("Night 2 officer visit membutuhkan Officer dan Player.", this);
+            yield break;
+        }
+
+        Vector3 homePosition = officer.position;
+        Quaternion homeRotation = officer.rotation;
+
+        Vector3 refDir = player.transform.forward;
+        refDir.y = 0f;
+        refDir.Normalize();
+
+        yield return new WaitForSeconds(night2OfficerAppearDelay);
+
+        float waited = 0f;
+        while (player.cameraTransform && waited < night2OfficerLookAwayTimeout)
+        {
+            Vector3 look = player.cameraTransform.forward;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.001f && Vector3.Angle(look, refDir) >= night2OfficerLookAwayAngle)
+                break;
+            waited += Time.deltaTime;
+            yield return null;
+        }
+
+        Vector3 origin = player.transform.position;
+        float dist = night2OfficerSpawnDistance;
+        if (
+            Physics.Raycast(
+                origin + Vector3.up * 1.2f,
+                refDir,
+                out RaycastHit hit,
+                dist + 0.5f,
+                ~0,
+                QueryTriggerInteraction.Ignore
+            )
+        )
+            dist = Mathf.Max(1.2f, hit.distance - 0.6f);
+
+        Vector3 spawnPos = origin + refDir * dist;
+        spawnPos.y = origin.y;
+
+        officer.SetPositionAndRotation(spawnPos, Quaternion.LookRotation(-refDir, Vector3.up));
+        FaceOfficer();
+        if (night2OfficerStingClip)
+            PlayOfficerSting();
+
+        player.enabled = false;
+        if (player.anim) player.anim.SetFloat("Speed", 0f);
+
+        yield return StartCoroutine(FacePlayerToOfficer(night2OfficerSnapTime));
+        yield return new WaitForSeconds(0.6f);
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        SetPrompt(null);
+        SetMenu(false);
+        if (panelNotebook) panelNotebook.SetActive(false);
+        lineText.gameObject.SetActive(true);
+        dialogueNextPressed = false;
+
+        Action refreshDialogue = RefreshDialogueTexts;
+        refreshDialogue();
+        Loc.Changed += refreshDialogue;
+        yield return StartCoroutine(OpenPanel());
+
+        string[] keys =
+        {
+            "night2.haunt.01", "night2.haunt.02", "night2.haunt.03", "night2.haunt.04",
+            "night2.haunt.05", "night2.haunt.06", "night2.haunt.07", "night2.haunt.08",
+            "night2.haunt.09", "night2.haunt.10", "night2.haunt.11", "night2.haunt.12",
+            "night2.haunt.13", "night2.haunt.14", "night2.haunt.15", "night2.haunt.16",
+            "night2.haunt.17", "night2.haunt.18", "night2.haunt.19", "night2.haunt.20",
+            "night2.haunt.21",
+        };
+        bool[] officerLines =
+        {
+            true, false, true, false,
+            true, false, true, false,
+            true, false, true, false,
+            true, false, true, false,
+            true, false, true, false,
+            true,
+        };
+
+        for (int i = 0; i < keys.Length; i++)
+            yield return StartCoroutine(SayNight2(keys[i], officerLines[i] ? "officer.name" : ""));
+
+        Loc.Changed -= refreshDialogue;
+        lineProvider = null;
+        speakerProvider = null;
+        waitingDialogue = false;
+        if (dialogueNextIndicator)
+            dialogueNextIndicator.gameObject.SetActive(false);
+        lineText.fontStyle = FontStyles.Normal;
+        yield return StartCoroutine(ClosePanel());
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+        if (player) player.ResetToStandingView();
+        if (player) player.enabled = true;
+
+        yield return StartCoroutine(WalkOfficerBack(homePosition, homeRotation));
+    }
+
+    IEnumerator WalkOfficerBack(Vector3 homePosition, Quaternion homeRotation)
+    {
+        List<Vector3> points = new List<Vector3>();
+
+        if (night2OfficerReturnPath != null && night2OfficerReturnPath.Length > 0)
+        {
+            foreach (Transform p in night2OfficerReturnPath)
+                if (p) points.Add(p.position);
+            points.Add(homePosition);
+        }
+        else
+        {
+            UnityEngine.AI.NavMeshPath path = new UnityEngine.AI.NavMeshPath();
+            Vector3 start = officer.position;
+            Vector3 end = homePosition;
+
+            bool startOk = UnityEngine.AI.NavMesh.SamplePosition(
+                start, out UnityEngine.AI.NavMeshHit sh, 5f, UnityEngine.AI.NavMesh.AllAreas);
+            bool endOk = UnityEngine.AI.NavMesh.SamplePosition(
+                end, out UnityEngine.AI.NavMeshHit eh, 5f, UnityEngine.AI.NavMesh.AllAreas);
+            if (startOk) start = sh.position;
+            if (endOk) end = eh.position;
+
+            bool found = UnityEngine.AI.NavMesh.CalculatePath(
+                start, end, UnityEngine.AI.NavMesh.AllAreas, path);
+
+            Debug.Log(
+                "[OfficerWalk] startOnMesh=" + startOk + " endOnMesh=" + endOk +
+                " found=" + found + " status=" + path.status +
+                " corners=" + path.corners.Length
+            );
+
+            if (found && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete && path.corners.Length > 1)
+            {
+                points.AddRange(path.corners);
+                for (int i = 0; i < path.corners.Length - 1; i++)
+                    Debug.DrawLine(path.corners[i], path.corners[i + 1], Color.red, 30f);
+            }
+            else
+            {
+                Debug.LogWarning("[OfficerWalk] Path tidak lengkap, jalan lurus.", this);
+                points.Add(homePosition);
+            }
+        }
+
+        Animator officerAnim = officer.GetComponent<Animator>();
+        if (officerAnim)
+        {
+            officerAnim.speed = 1f;
+            officerAnim.SetBool("Walk", true);
+        }
+
+        foreach (Vector3 corner in points)
+        {
+            Vector3 target = new Vector3(corner.x, homePosition.y, corner.z);
+            while (true)
+            {
+                Vector3 flat = target - officer.position;
+                flat.y = 0f;
+                if (flat.magnitude <= 0.05f) break;
+
+                Quaternion look = Quaternion.LookRotation(flat);
+                officer.rotation = Quaternion.RotateTowards(officer.rotation, look, 360f * Time.deltaTime);
+                officer.position = Vector3.MoveTowards(
+                    officer.position,
+                    target,
+                    night2OfficerWalkSpeed * Time.deltaTime
+                );
+                yield return null;
+            }
+        }
+
+        if (officerAnim) officerAnim.SetBool("Walk", false);
+        officer.SetPositionAndRotation(homePosition, homeRotation);
+    }
+
+    IEnumerator FacePlayerToOfficer(float duration)
+    {
+        if (!player || !officer || !player.cameraTransform) yield break;
+
+        if (player.anim) player.anim.SetFloat("Speed", 0f);
+
+        Transform root = player.transform;
+        Transform cam = player.cameraTransform;
+
+        Vector3 flat = officer.position - root.position;
+        flat.y = 0f;
+        Quaternion rootFrom = root.rotation;
+        Quaternion rootTo = flat.sqrMagnitude > 0.001f ? Quaternion.LookRotation(flat) : rootFrom;
+
+        Vector3 toHead = (officer.position + Vector3.up * officerHeadHeight - cam.position).normalized;
+        float pitch = -Mathf.Asin(Mathf.Clamp(toHead.y, -1f, 1f)) * Mathf.Rad2Deg;
+        Quaternion camFrom = cam.localRotation;
+        Quaternion camTo = Quaternion.Euler(pitch, 0f, 0f);
+
+        float d = Mathf.Max(0.01f, duration);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / d)
+        {
+            float e = 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 4f);
+            root.rotation = Quaternion.Slerp(rootFrom, rootTo, e);
+            cam.localRotation = Quaternion.Slerp(camFrom, camTo, e);
+            yield return null;
+        }
+        root.rotation = rootTo;
+        cam.localRotation = camTo;
+
+        Vector3 basePos = cam.localPosition;
+        for (float s = 0f; s < 0.25f; s += Time.deltaTime)
+        {
+            float fade = 1f - s / 0.25f;
+            cam.localPosition = basePos + UnityEngine.Random.insideUnitSphere * 0.04f * fade;
+            yield return null;
+        }
+        cam.localPosition = basePos;
+    }
+
+    void PlayOfficerSting()
+    {
+        if (!night2OfficerStingClip) return;
+
+        GameObject go = new GameObject("OfficerSting");
+        go.transform.position = officer.position;
+        AudioSource src = go.AddComponent<AudioSource>();
+        src.clip = night2OfficerStingClip;
+        src.spatialBlend = 0f;
+        src.volume = Mathf.Min(1f, night2OfficerStingVolume);
+        src.Play();
+
+        int extra = Mathf.CeilToInt(Mathf.Max(0f, night2OfficerStingVolume - 1f));
+        float remainder = night2OfficerStingVolume - 1f;
+        for (int i = 0; i < extra; i++)
+        {
+            AudioSource layer = go.AddComponent<AudioSource>();
+            layer.clip = night2OfficerStingClip;
+            layer.spatialBlend = 0f;
+            layer.volume = Mathf.Clamp01(remainder - i);
+            layer.Play();
+        }
+
+        Destroy(go, night2OfficerStingClip.length + 0.5f);
     }
 
     IEnumerator CloseNight2Door()
@@ -672,12 +1009,18 @@ public class ExpeditionQuest : MonoBehaviour
                 Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame
             );
             chair.StandUp();
+            yield return new WaitUntil(() => chair.StandUpAnimationComplete);
+            ObjectiveBar.MarkCurrentDone();
+            yield return new WaitForSeconds(0.5f);
         }
+        if (PhoneCallManager.Instance) PhoneCallManager.Instance.SetWalking(true);
         if (player) player.enabled = true;
 
         if (NightFlow.Instance) NightFlow.Instance.SetNight2ObjectiveStage(7);
 
         yield return WaitForPlayerToExitKiosk();
+        ObjectiveBar.MarkCurrentDone();
+        yield return new WaitForSeconds(0.5f);
     }
 
     IEnumerator WaitForPlayerToExitKiosk()
@@ -748,6 +1091,8 @@ public class ExpeditionQuest : MonoBehaviour
         {
             NightFlow.Instance.SetNight2ObjectiveStage(9);
             yield return new WaitUntil(() => night2KioskDoor.IsClosed);
+            ObjectiveBar.MarkCurrentDone();
+            yield return new WaitForSeconds(0.5f);
         }
 
         if (NightFlow.Instance)
@@ -760,6 +1105,7 @@ public class ExpeditionQuest : MonoBehaviour
     {
         if (NightFlow.Instance && NightFlow.Instance.Night2ObjectiveStage != 3 && NightFlow.Instance.Night2ObjectiveStage != 14) yield break;
         player.enabled = false;
+        if (player.anim) player.anim.SetFloat("Speed", 0f);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         SetPrompt(null);
@@ -879,9 +1225,14 @@ public class ExpeditionQuest : MonoBehaviour
         if (dialogueNextIndicator)
             dialogueNextIndicator.gameObject.SetActive(true);
 
-        // Play the assigned dialogue voice for every Night 2 line, including
-        // Player replies and narration, as requested.
-        if (Voice)
+        // Per-line voice override for specific Night 2 officer lines.
+        // The clip plays after the line is fully typed out, and stops
+        // automatically when the next line starts (voiceSource.Stop() below).
+        bool isSpecialLine = key == "night2.haunt.07" || key == "night2.haunt.19";
+        AudioClip specialClip = key == "night2.haunt.07" ? night2OfficerLine07Clip : night2OfficerLine19Clip;
+
+        // Play the shared dialogue voice at the start of regular lines only.
+        if (!isSpecialLine && Voice)
         {
             if (!voiceSource)
             {
@@ -924,6 +1275,21 @@ public class ExpeditionQuest : MonoBehaviour
 
         if (voiceSource && voiceSource.isPlaying)
             voiceSource.Stop();
+
+        // Play the per-line clip after the dialog line finishes.
+        if (isSpecialLine && specialClip)
+        {
+            if (!voiceSource)
+            {
+                voiceSource = gameObject.AddComponent<AudioSource>();
+                voiceSource.playOnAwake = false;
+                voiceSource.spatialBlend = 0f;
+            }
+            voiceSource.clip = specialClip;
+            voiceSource.volume = voiceVolume;
+            voiceSource.Play();
+        }
+
         onLineComplete?.Invoke();
 
         dialogueNextPressed = false;

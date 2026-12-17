@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -43,12 +44,18 @@ public static class ObjectiveBar
         ui.HideBar();
     }
 
+    public static void MarkCurrentDone()
+    {
+        if (ui == null) return;
+        ui.MarkCurrentDone();
+    }
+
     // Dipanggil ObjectiveBarUI saat bahasa berganti
     internal static void Refresh()
     {
         if (provider == null || ui == null) return;
         string text = provider();
-        if (!string.IsNullOrEmpty(text)) ui.Show(text);
+        if (!string.IsNullOrEmpty(text)) ui.Show(text, false);
     }
 }
 
@@ -62,6 +69,31 @@ public class ObjectiveBarUI : MonoBehaviour
     public bool autoSize = true;
 
     string current = "";
+    Coroutine flashRoutine;
+    public float doneFlashTime = 0.6f;
+
+    static bool HasBoxes(string t) => t.Contains("[ ]") || t.Contains("[x]");
+
+    static string Format(string t, bool done)
+    {
+        if (HasBoxes(t)) return t;
+        int nl = t.IndexOf('\n');
+        string first = nl < 0 ? t : t.Substring(0, nl);
+        string rest = nl < 0 ? "" : t.Substring(nl);
+        return (done ? "<color=#7FD18F>[x]</color> " : "[ ] ") + first + rest;
+    }
+
+    void Render(string formatted)
+    {
+        label.text = formatted;
+        if (!autoSize) return;
+        RectTransform lr = label.rectTransform;
+        float w = lr.rect.width;
+        if (w < 10f) w = Mathf.Max(100f, bg.sizeDelta.x - 40f);
+        float h = label.GetPreferredValues(formatted, w, 0f).y;
+        lr.sizeDelta = new Vector2(lr.sizeDelta.x, h);
+        bg.sizeDelta = new Vector2(bg.sizeDelta.x, -lr.anchoredPosition.y + h + 18f);
+    }
 
     void Awake()
     {
@@ -78,34 +110,80 @@ public class ObjectiveBarUI : MonoBehaviour
         ObjectiveBar.Refresh();
     }
 
-    public void Show(string text)
+    public void Show(string text, bool completePrevious = true)
     {
         if (!group || !label || !bg) return;
+        if (flashRoutine != null)
+        {
+            StopCoroutine(flashRoutine);
+            flashRoutine = null;
+        }
 
         bool changed = text != current;
+        if (completePrevious && changed && !string.IsNullOrEmpty(current)
+            && group.alpha > 0.5f && !HasBoxes(current))
+        {
+            flashRoutine = StartCoroutine(CompleteThen(current, text));
+            return;
+        }
+        Apply(text, changed);
+    }
+
+    public void MarkCurrentDone()
+    {
+        if (string.IsNullOrEmpty(current)) return;
+        if (flashRoutine != null)
+        {
+            StopCoroutine(flashRoutine);
+            flashRoutine = null;
+        }
+        Render(Format(current, true));
+    }
+
+    void Apply(string text, bool changed)
+    {
         current = text;
         if (caption) caption.text = Loc.T("objective.caption");
-        label.text = text;
-
-        if (autoSize)
-        {
-            RectTransform lr = label.rectTransform;
-            float w = lr.rect.width;
-            if (w < 10f) w = Mathf.Max(100f, bg.sizeDelta.x - 40f);
-            float h = label.GetPreferredValues(text, w, 0f).y;
-            lr.sizeDelta = new Vector2(lr.sizeDelta.x, h);
-            bg.sizeDelta = new Vector2(bg.sizeDelta.x, -lr.anchoredPosition.y + h + 18f);
-        }
+        Render(Format(text, false));
 
         if (group.alpha < 0.99f) FadeTo(1f);
         else if (changed)
             iTween.PunchScale(label.gameObject, iTween.Hash("amount", new Vector3(0.05f, 0.05f, 0f), "time", 0.45f));
     }
 
+    IEnumerator CompleteThen(string previous, string next)
+    {
+        Render(Format(previous, true));
+        yield return new WaitForSecondsRealtime(doneFlashTime);
+        flashRoutine = null;
+        Apply(next, true);
+    }
+
     public void HideBar()
     {
+        if (flashRoutine != null)
+        {
+            StopCoroutine(flashRoutine);
+            flashRoutine = null;
+        }
+
+        if (group && group.alpha > 0.5f && !string.IsNullOrEmpty(current) && !HasBoxes(current))
+        {
+            flashRoutine = StartCoroutine(CompleteThenHide(current));
+            return;
+        }
+
         current = "";
         if (group && group.alpha > 0f) FadeTo(0f);
+    }
+
+    IEnumerator CompleteThenHide(string previous)
+    {
+        Render(Format(previous, true));
+        yield return new WaitForSecondsRealtime(doneFlashTime);
+        flashRoutine = null;
+        current = "";
+        FadeTo(0f);
     }
 
     void FadeTo(float to)

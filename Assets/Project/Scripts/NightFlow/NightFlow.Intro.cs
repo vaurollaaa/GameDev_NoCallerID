@@ -57,7 +57,12 @@ public partial class NightFlow : MonoBehaviour
         GameState.MarkNightStartOnce();
         yield return null;
 
-        if (entranceDoor) entranceDoor.MoveTo(0f, 0.01f);
+        if (entranceDoor)
+        {
+            bool ajar = GameState.Night == 2 && GameState.Shield == 1;
+            Debug.Log($"[DoorDebug] awal night={GameState.Night} shield={GameState.Shield} ajar={ajar}");
+            entranceDoor.MoveTo(ajar ? shield1DoorAngle : 0f, 0.01f);
+        }
         if (ceilingSwitch) ceilingSwitch.SetOn(true);
 
         ResetCctvTracking();
@@ -68,6 +73,12 @@ public partial class NightFlow : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             yield return StartCoroutine(Fade(1f, 0f, screenFade));
+            if (entranceDoor && GameState.Shield == 1)
+            {
+                Debug.Log($"[DoorDebug] setelah fade open={entranceDoor.IsOpen} closed={entranceDoor.IsClosed} moving={entranceDoor.IsMoving}");
+                if (entranceDoor.IsClosed && !entranceDoor.IsMoving)
+                    entranceDoor.MoveTo(shield1DoorAngle, 0.01f);
+            }
             if (InnerMonologue.Instance)
                 yield return StartCoroutine(ShowNight3IntroMonologue());
             if (player) player.enabled = true;
@@ -88,11 +99,24 @@ public partial class NightFlow : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             yield return StartCoroutine(Fade(1f, 0f, screenFade));
+            if (entranceDoor && GameState.Shield == 1)
+            {
+                Debug.Log($"[DoorDebug] setelah fade open={entranceDoor.IsOpen} closed={entranceDoor.IsClosed} moving={entranceDoor.IsMoving}");
+                if (entranceDoor.IsClosed && !entranceDoor.IsMoving)
+                    entranceDoor.MoveTo(shield1DoorAngle, 0.01f);
+            }
             if (InnerMonologue.Instance)
-                yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait(
-                    "night2.intro.1",
-                    "night2.intro.2",
-                    "night2.intro.3"));
+            {
+                if (GameState.Shield == 1)
+                    yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait(
+                        "night2.shield1.1",
+                        "night2.shield1.2"));
+                else
+                    yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait(
+                        "night2.intro.1",
+                        "night2.intro.2",
+                        "night2.intro.3"));
+            }
 
             if (ConsumeNight2DebugSkip())
             {
@@ -113,25 +137,67 @@ public partial class NightFlow : MonoBehaviour
 
             if (entranceDoor)
             {
-                SetNight2ObjectiveStage(0);
-                while (!PlayerInside() && !debugSkipNight2Startup)
+                if (GameState.Shield == 1)
                 {
-                    TrackDoor();
+                    if (entranceDoor.IsClosed && !entranceDoor.IsMoving)
+                        entranceDoor.MoveTo(shield1DoorAngle, 0.01f);
                     yield return null;
-                }
+                    Debug.Log($"[DoorDebug] sebelum objective open={entranceDoor.IsOpen} closed={entranceDoor.IsClosed} moving={entranceDoor.IsMoving}");
+                    SetNight2ObjectiveStage(9);
+                    while (!entranceDoor.IsClosed && !debugSkipNight2Startup)
+                    {
+                        TrackDoor();
+                        yield return null;
+                    }
+                    ObjectiveBar.MarkCurrentDone();
+                    yield return new WaitForSeconds(0.5f);
 
-                SetNight2ObjectiveStage(12);
-                while (!(entranceDoor.IsOpen && !entranceDoor.IsMoving) && !debugSkipNight2Startup)
-                {
-                    TrackDoor();
-                    yield return null;
-                }
+                    SetNight2ObjectiveStage(12);
+                    while (!(entranceDoor.IsOpen && !entranceDoor.IsMoving && PlayerInside()) && !debugSkipNight2Startup)
+                    {
+                        TrackDoor();
+                        yield return null;
+                    }
+                    ObjectiveBar.MarkCurrentDone();
+                    yield return new WaitForSeconds(0.5f);
 
-                SetNight2ObjectiveStage(9);
-                while (!entranceDoor.IsClosed && !debugSkipNight2Startup)
+                    SetNight2ObjectiveStage(9);
+                    while (!entranceDoor.IsClosed && !debugSkipNight2Startup)
+                    {
+                        TrackDoor();
+                        yield return null;
+                    }
+                    ObjectiveBar.MarkCurrentDone();
+                    yield return new WaitForSeconds(0.5f);
+                }
+                else
                 {
-                    TrackDoor();
-                    yield return null;
+                    SetNight2ObjectiveStage(0);
+                    while (!PlayerInside() && !debugSkipNight2Startup)
+                    {
+                        TrackDoor();
+                        yield return null;
+                    }
+                    ObjectiveBar.MarkCurrentDone();
+                    yield return new WaitForSeconds(0.5f);
+
+                    SetNight2ObjectiveStage(12);
+                    while (!(entranceDoor.IsOpen && !entranceDoor.IsMoving) && !debugSkipNight2Startup)
+                    {
+                        TrackDoor();
+                        yield return null;
+                    }
+                    ObjectiveBar.MarkCurrentDone();
+                    yield return new WaitForSeconds(0.5f);
+
+                    SetNight2ObjectiveStage(9);
+                    while (!entranceDoor.IsClosed && !debugSkipNight2Startup)
+                    {
+                        TrackDoor();
+                        yield return null;
+                    }
+                    ObjectiveBar.MarkCurrentDone();
+                    yield return new WaitForSeconds(0.5f);
                 }
             }
 
@@ -148,6 +214,8 @@ public partial class NightFlow : MonoBehaviour
                 busy = false;
                 yield break;
             }
+            ObjectiveBar.MarkCurrentDone();
+            yield return new WaitForSeconds(0.5f);
             SetNight2ObjectiveStage(2);
             if (HUDManager.Instance) HUDManager.Instance.ShowSeated();
         }
@@ -167,6 +235,12 @@ public partial class NightFlow : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             yield return StartCoroutine(Fade(1f, 0f, screenFade));
+            if (entranceDoor && GameState.Shield == 1)
+            {
+                Debug.Log($"[DoorDebug] setelah fade open={entranceDoor.IsOpen} closed={entranceDoor.IsClosed} moving={entranceDoor.IsMoving}");
+                if (entranceDoor.IsClosed && !entranceDoor.IsMoving)
+                    entranceDoor.MoveTo(shield1DoorAngle, 0.01f);
+            }
         }
         if (GameState.Night != 3) StartGameplayMusic();
         busy = false;

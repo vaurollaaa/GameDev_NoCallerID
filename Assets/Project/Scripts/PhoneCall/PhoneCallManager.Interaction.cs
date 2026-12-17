@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using TMPro;
 
 public partial class PhoneCallManager : MonoBehaviour
 {
@@ -14,18 +14,30 @@ public partial class PhoneCallManager : MonoBehaviour
 
         if (choosing && keyboard != null)
         {
-            if (keyboard.digit1Key.wasPressedThisFrame) Choose(0);
-            else if (keyboard.digit2Key.wasPressedThisFrame) Choose(1);
-            else if (keyboard.digit3Key.wasPressedThisFrame) Choose(2);
+            if (keyboard.digit1Key.wasPressedThisFrame)
+                Choose(0);
+            else if (keyboard.digit2Key.wasPressedThisFrame)
+                Choose(1);
+            else if (keyboard.digit3Key.wasPressedThisFrame)
+                Choose(2);
         }
-        else if (currentCall >= 0 && tipText != null && tipText.gameObject.activeSelf && keyboard != null)
+        else if (
+            currentCall >= 0
+            && tipText != null
+            && tipText.gameObject.activeSelf
+            && keyboard != null
+        )
         {
-            if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
-                || keyboard.spaceKey.wasPressedThisFrame)
+            if (
+                keyboard.enterKey.wasPressedThisFrame
+                || keyboard.numpadEnterKey.wasPressedThisFrame
+                || keyboard.spaceKey.wasPressedThisFrame
+            )
                 continuePressed = true;
         }
 
-        if (!ringing || answered) return;
+        if (!ringing || answered)
+            return;
 
         bool aimed = LookingAtPhone();
         if (promptText && promptText.gameObject.activeSelf != aimed)
@@ -37,16 +49,20 @@ public partial class PhoneCallManager : MonoBehaviour
 
     bool LookingAtPhone()
     {
-        if (!phone || !cam) return false;
+        if (!phone || !cam)
+            return false;
         Renderer[] renderers = phone.GetComponentsInChildren<Renderer>();
-        if (renderers.Length == 0) return false;
+        if (renderers.Length == 0)
+            return false;
 
         Bounds bounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        for (int i = 1; i < renderers.Length; i++)
+            bounds.Encapsulate(renderers[i].bounds);
         bounds.Expand(phoneAimPadding);
 
         Transform view = cam.transform;
-        return bounds.IntersectRay(new Ray(view.position, view.forward), out float d) && d <= phoneLookDistance;
+        return bounds.IntersectRay(new Ray(view.position, view.forward), out float d)
+            && d <= phoneLookDistance;
     }
 
     IEnumerator RingUntilAnswered()
@@ -76,7 +92,8 @@ public partial class PhoneCallManager : MonoBehaviour
 
     void Choose(int c)
     {
-        if (choice >= 0) return;
+        if (choice >= 0)
+            return;
         choice = c;
     }
 

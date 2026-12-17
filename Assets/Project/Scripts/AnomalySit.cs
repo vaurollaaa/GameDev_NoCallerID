@@ -109,7 +109,7 @@ public sealed class AnomalySit : MonoBehaviour
         {
             if (!lights[i]) continue;
             lights[i].intensity = originalIntensities[i];
-            lights[i].enabled = originalEnabled[i];
+            lights[i].enabled = true;
         }
     }
 

@@ -182,7 +182,6 @@ public class ResultScene : MonoBehaviour
         busy = true;
         blackImage.color = new Color(0f, 0f, 0f, 1f);
         yield return new WaitForSeconds(introBlackHold);
-        Play(showClip);
         iTween.Stop(blackImage.gameObject);
         iTween.ValueTo(blackImage.gameObject, iTween.Hash(
             "from", 1f, "to", 0f, "time", fadeTime,
@@ -196,6 +195,8 @@ public class ResultScene : MonoBehaviour
 
         if (ResultData.Kind != ResultKind.NightComplete)
         {
+            Play(showClip);
+
             if (shieldIconRect) StartCoroutine(PopShield());
             if (targetScore > 0 && scoreValue)
                 yield return StartCoroutine(Tween(scoreValue.gameObject, 0f, targetScore,

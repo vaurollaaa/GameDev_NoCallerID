@@ -22,9 +22,9 @@ public partial class NightFlow : MonoBehaviour
         }
     }
 
-    static string CheckCctvText() => T("Periksa CCTV.", "Check the CCTV.");
+    static string CheckCctvText() => Loc.T("ark.obj.checkCCTV");
 
-    static string ExitCctvText() => T("Keluar dari CCTV.", "Exit the CCTV.");
+    static string ExitCctvText() => Loc.T("ark.obj.exitCCTV");
 
     IEnumerator TitleCard(int night)
     {
