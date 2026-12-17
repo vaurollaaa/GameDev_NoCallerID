@@ -175,7 +175,13 @@
     { "k": "night2.haunt.18", "v": "But, sir—" },
     { "k": "night2.haunt.19", "v": "One more thing. If you leave the kiosk later, make sure you're truly alone." },
     { "k": "night2.haunt.20", "v": "..." },
-    { "k": "night2.haunt.21", "v": "Good night." }
+    { "k": "night2.haunt.21", "v": "Good night." },
+    { "k": "howto.page1", "v": "\n\n\n<align=\"center\">You are tasked with guarding Arunika Kiosk for three nights. Complete your work, handle phone calls, and survive increasingly disturbing events.</align>" },
+    {
+      "k": "howto.page2",
+      "v": "<b>PHONE CHOICES</b>\n\n<b>GIVE</b> - Hand over what the caller asks for\n<b>VERIFY</b> - Confirm identity through the official number\n<b>HANG UP</b> - Refuse and end the call\n\n<b>SHIELD SYSTEM</b>\n\n3 SHIELDS available\nWrong choice : -1 SHIELD\nSHIELDS depleted : GAME OVER"
+    },
+    { "k": "howto.page3", "v": "<b>CONTROLS</b>\n\nWASD<pos=22%>: Move\nMouse<pos=22%>: Look\nShift<pos=22%>: Run\nSpace<pos=22%>: Jump\nE<pos=22%>: Interact\nF<pos=22%>: Light switch\nQ<pos=22%>: Stand up from chair\nEsc<pos=22%>: Pause menu" }
   ],
   "scene": [
     { "k": "MULAI BARU", "v": "NEW GAME" },

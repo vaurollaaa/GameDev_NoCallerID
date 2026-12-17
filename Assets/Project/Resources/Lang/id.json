@@ -175,7 +175,16 @@
     { "k": "night2.haunt.18", "v": "Tapi, Bang—" },
     { "k": "night2.haunt.19", "v": "Satu hal lagi. Kalau nanti meninggalkan kios, pastikan Kakak benar-benar sendirian." },
     { "k": "night2.haunt.20", "v": "..." },
-    { "k": "night2.haunt.21", "v": "Selamat malam, Kak." }
+    { "k": "night2.haunt.21", "v": "Selamat malam, Kak." },
+    { "k": "howto.page1", "v": "\n\n\n<align=\"center\">Kamu bertugas menjaga Kios Arunika selama tiga malam. Selesaikan pekerjaan, hadapi panggilan telepon, dan bertahan dari kejadian aneh yang semakin mengganggu.</align>" },
+    {
+      "k": "howto.page2",
+      "v": "<b>PILIHAN TELEPON</b>\n\n<b>BERIKAN</b> - Memberikan data yang diminta penelepon\n<b>VERIFIKASI</b> - Memastikan identitas melalui nomor resmi\n<b>TUTUP</b> - Menolak dan mengakhiri panggilan\n\n<b>SISTEM PERISAI</b>\n\n3 PERISAI tersedia\nKeputusan salah : -1 PERISAI\nPERISAI habis : GAME OVER"
+    },
+    {
+      "k": "howto.page3",
+      "v": "<b>KONTROL</b>\n\nWASD<pos=22%>: Bergerak\nMouse<pos=22%>: Melihat\nShift<pos=22%>: Berlari\nSpace<pos=22%>: Melompat\nE<pos=22%>: Interaksi\nF<pos=22%>: Saklar lampu\nQ<pos=22%>: Berdiri dari kursi\nEsc<pos=22%>: Menu jeda"
+    }
   ],
   "scene": [
     {
