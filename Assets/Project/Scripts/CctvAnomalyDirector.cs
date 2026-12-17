@@ -11,9 +11,6 @@ public class CctvAnomalyDirector : MonoBehaviour
     int night3Stage;
     bool night2LeftFigureForCamera2;
     bool night2VisitedCamera1AfterMove;
-    const float lensScareHeadHeight = 1.7f;
-    const float lensScareFaceDistance = 0.38f;
-    const float lensScareHeadDrop = 0.02f;
 
     public int Night2Stage => night2Stage;
     public int Night3Stage => night3Stage;
@@ -174,7 +171,7 @@ public class CctvAnomalyDirector : MonoBehaviour
         else if (night3Stage == 3 && feed == 2)
         {
             night3Stage = 4;
-            routine = StartCoroutine(LensScareAtFeed(2));
+            routine = StartCoroutine(Night3BackFeedScare(2));
         }
     }
 
@@ -201,7 +198,7 @@ public class CctvAnomalyDirector : MonoBehaviour
         entity.SetActive(true);
     }
 
-    IEnumerator LensScareAtFeed(int feed)
+    IEnumerator Night3BackFeedScare(int feed)
     {
         if (!entity || !cctv || cctv.feeds == null || feed < 0
             || feed >= cctv.feeds.Length || !cctv.feeds[feed].camera)
@@ -209,9 +206,17 @@ public class CctvAnomalyDirector : MonoBehaviour
 
         while (cctv.GlobalSignalLossActive) yield return null;
 
-        flow.PlaceFigure(entity, feed, flow.night3DistanceRevisit, 0f, false);
-        Vector3 approachFrom = entity.transform.position;
-        PlaceInFrameNearLens(cctv.feeds[feed].camera, approachFrom, 0.45f);
+        GameObject firstSpotObject = GameObject.Find("belakang1");
+        GameObject jumpscareSpotObject = GameObject.Find("belakang2");
+        if (!firstSpotObject || !jumpscareSpotObject)
+        {
+            Debug.LogError("Night 3 CCTV scare requires spawn points named 'belakang1' and 'belakang2'.", flow);
+            yield break;
+        }
+
+        Transform firstSpot = firstSpotObject.transform;
+        Transform jumpscareSpot = jumpscareSpotObject.transform;
+        entity.transform.SetPositionAndRotation(firstSpot.position, firstSpot.rotation);
         entity.SetActive(true);
         yield return new WaitForSeconds(1.4f);
 
@@ -219,9 +224,27 @@ public class CctvAnomalyDirector : MonoBehaviour
         entity.SetActive(false);
         yield return new WaitForSeconds(0.45f);
 
+        Vector3 approachStart = firstSpot.position;
+        Quaternion approachStartRotation = firstSpot.rotation;
+        Vector3 approachTarget = jumpscareSpot.position;
+        Quaternion approachTargetRotation = jumpscareSpot.rotation;
+        entity.transform.SetPositionAndRotation(approachStart, approachStartRotation);
         entity.SetActive(true);
-        PlaceFaceAtLens(cctv.feeds[feed].camera, lensScareFaceDistance);
-        flow.PlaySfx(flow.jumpscareClip);
+        flow.PlayJumpscareSfx();
+        const float approachDuration = 0.1f;
+        float approachElapsed = 0f;
+        while (approachElapsed < approachDuration)
+        {
+            float t = Mathf.Clamp01(approachElapsed / approachDuration);
+            float easedT = t * t;
+            entity.transform.SetPositionAndRotation(
+                Vector3.Lerp(approachStart, approachTarget, easedT),
+                Quaternion.Slerp(approachStartRotation, approachTargetRotation, easedT));
+            approachElapsed += Time.deltaTime;
+            yield return null;
+        }
+        entity.transform.SetPositionAndRotation(approachTarget, approachTargetRotation);
+
         for (float t = 0f; t < 1.1f; t += 0.15f)
         {
             cctv.Glitch(0.15f, Random.Range(0.4f, 1f));
@@ -234,50 +257,6 @@ public class CctvAnomalyDirector : MonoBehaviour
         yield return new WaitForSecondsRealtime(0.8f);
         if (cctv.IsOpen)
             cctv.Close();
-    }
-
-    void PlaceFaceAtLens(Camera cam, float distance)
-    {
-        Transform ct = cam.transform;
-        Vector3 toCam = ct.position - entity.transform.position;
-        toCam.y = 0f;
-        if (toCam.sqrMagnitude > 0.0001f)
-            entity.transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up);
-
-        Renderer body = entity.GetComponentInChildren<Renderer>();
-        Vector3 target = ct.position + ct.forward * distance - ct.up * lensScareHeadDrop;
-        if (!body)
-        {
-            entity.transform.position = target;
-            return;
-        }
-        Bounds local = body.localBounds;
-        Vector3 headLocal = local.center + new Vector3(0f, local.extents.y * 0.5f, local.extents.z * 0.85f);
-        Vector3 head = body.transform.TransformPoint(headLocal);
-        entity.transform.position += target - head;
-    }
-
-    void PlaceInFrameNearLens(Camera cam, Vector3 spot, float maxApproach)
-    {
-        Transform ct = cam.transform;
-        Vector3 camGround = new Vector3(ct.position.x, spot.y, ct.position.z);
-        Vector3 best = spot;
-        for (float t = maxApproach; t > 0f; t -= 0.05f)
-        {
-            Vector3 candidate = Vector3.Lerp(spot, camGround, t);
-            Vector3 head = cam.WorldToViewportPoint(candidate + Vector3.up * lensScareHeadHeight);
-            Vector3 chest = cam.WorldToViewportPoint(candidate + Vector3.up * lensScareHeadHeight * 0.6f);
-            bool inFrame = head.z > 0f && head.x > 0.1f && head.x < 0.9f && head.y < 0.95f && chest.y > 0.05f;
-            if (!inFrame) continue;
-            best = candidate;
-            break;
-        }
-
-        entity.transform.position = best;
-        Vector3 look = ct.position - best;
-        look.y = 0f;
-        if (look.sqrMagnitude > 0.01f)
-            entity.transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
     }
 
     void ShowAt(Vector3 position, Vector3 lookAt)

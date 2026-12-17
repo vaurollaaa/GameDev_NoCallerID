@@ -8,6 +8,9 @@ using TMPro;
 
 public partial class NightFlow : MonoBehaviour
 {
+    AudioSource jumpscareSource;
+    Coroutine jumpscareRoutine;
+
     public void StartGameplayMusic()
     {
         if (!gameplayMusic || !gameplayMusicClip) return;
@@ -18,15 +21,40 @@ public partial class NightFlow : MonoBehaviour
 
     public void PlaySfx(AudioClip clip) => Play(clip);
 
+    public void PlayJumpscareSfx()
+    {
+        if (!jumpscareClip) return;
+
+        if (!jumpscareSource)
+        {
+            jumpscareSource = gameObject.AddComponent<AudioSource>();
+            jumpscareSource.playOnAwake = false;
+            jumpscareSource.spatialBlend = 0f;
+        }
+
+        if (jumpscareRoutine != null)
+            StopCoroutine(jumpscareRoutine);
+        jumpscareRoutine = StartCoroutine(PlayJumpscareSfxRoutine());
+    }
+
+    IEnumerator PlayJumpscareSfxRoutine()
+    {
+        jumpscareSource.Stop();
+        jumpscareSource.PlayOneShot(jumpscareClip, sfxVolume * 1.5f);
+        yield return new WaitForSecondsRealtime(Mathf.Min(3f, jumpscareClip.length));
+        jumpscareSource.Stop();
+        jumpscareRoutine = null;
+    }
+
     public void PlayStaticCue() => Play(staticCue);
 
     public IEnumerator PlayNight3FallingSounds()
     {
         if (GameState.Night != 3) yield break;
 
-        if (!sfx || !night3FallingObjectClip || !night3FallingFollowupClip)
+        if (!sfx || !night3FallingObjectClip)
         {
-            Debug.LogError("NightFlow requires both falling sound clips for the Night 3 CCTV sequence.", this);
+            Debug.LogError("NightFlow requires a falling sound clip for the Night 3 CCTV sequence.", this);
             yield break;
         }
 
@@ -38,13 +66,9 @@ public partial class NightFlow : MonoBehaviour
         sfx.volume = sfxVolume;
         sfx.time = 0f;
         sfx.Play();
-        yield return new WaitForSecondsRealtime(Mathf.Min(2f, night3FallingObjectClip.length) / sfx.pitch);
-        sfx.Stop();
+        yield return new WaitWhile(() => sfx && sfx.isPlaying);
         sfx.pitch = previousPitch;
         sfx.volume = previousVolume;
-
-        Play(night3FallingFollowupClip);
-        yield return new WaitWhile(() => sfx && sfx.isPlaying);
     }
 
     AudioClip CreateStaticCue()

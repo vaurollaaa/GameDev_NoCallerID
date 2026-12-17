@@ -15229,11 +15229,10 @@ MonoBehaviour:
   blackoutClip: {fileID: 0}
   fallClip: {fileID: 8300000, guid: e12a4c6f8b3d4590a71c25e6f4b8d032, type: 3}
   knockClip: {fileID: 0}
-  jumpscareClip: {fileID: 8300000, guid: cea90ebbaddb4ee49fd8ea1eacde8eed, type: 3}
+  jumpscareClip: {fileID: 8300000, guid: 07f8263c32dd4ceb966e2e1f5a71f2f9, type: 3}
   sfxVolume: 0.9
   night3KeyboardClip: {fileID: 8300000, guid: 4a4cc9c8a5f16554aa4e98472e897fe8, type: 3}
   night3FallingObjectClip: {fileID: 8300000, guid: 8270b065034a16d47bd404ca68fa510f, type: 3}
-  night3FallingFollowupClip: {fileID: 8300000, guid: 9a5aa20dd610a824393eac65a5023092, type: 3}
   night3KeyboardVolume: 1
   canvasObj: {fileID: 173761742}
   blackImage: {fileID: 423443367}
@@ -18645,6 +18644,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1358972592
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1358972593}
+  m_Layer: 0
+  m_Name: belakang2
+  m_TagString: Untagged
+  m_Icon: {fileID: 5721338939258241955, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1358972593
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1358972592}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.28172973, y: 0.20965134, z: 0.93417186, w: -0.06322721}
+  m_LocalPosition: {x: 4.31, y: 3.62, z: 28.34}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: -25.298, y: 33.565, z: -540}
 --- !u!1001 &1376497529
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31191,6 +31221,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &712642113540501201
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 712642113540501202}
+  m_Layer: 0
+  m_Name: belakang1
+  m_TagString: Untagged
+  m_Icon: {fileID: 5721338939258241955, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &712642113540501202
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 712642113540501201}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.6917543, y: -0.14654677, z: -0.14654678, w: -0.6917544}
+  m_LocalPosition: {x: 5.76, y: 1.11, z: 31.72}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: -90, y: 0, z: -336.078}
 --- !u!4 &769770497136916592
 Transform:
   m_ObjectHideFlags: 0
@@ -76623,3 +76684,5 @@ SceneRoots:
   - {fileID: 93575572}
   - {fileID: 108450066}
   - {fileID: 909274268}
+  - {fileID: 712642113540501202}
+  - {fileID: 1358972593}
