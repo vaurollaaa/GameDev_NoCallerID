@@ -338,7 +338,55 @@ public partial class NightFlow : MonoBehaviour
             yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait(
                 "night3.cctv.afterScare.1",
                 "night3.cctv.afterScare.2"));
+
+        GameObject backSpot = GameObject.Find("belakang1");
+        Transform kioskReturnPoint = chair ? chair.transform : cctv.computer;
+        ComputerInteract computerWork = ComputerInteract.Instance;
+        if (!player || !backSpot || !chair || !kioskReturnPoint || !computerWork)
+        {
+            Debug.LogError(
+                "Night 3 requires the player, spawn point 'belakang1', kiosk chair/computer, and ComputerInteract for the return sequence.",
+                this);
+            yield break;
+        }
+
+        if (chair.IsSitting)
+        {
+            ObjectiveBar.Set(() => Loc.T("ark.obj.standUp"));
+            yield return new WaitUntil(() =>
+                Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame);
+            chair.StandUp();
+            yield return new WaitUntil(() => chair.StandUpAnimationComplete);
+            ObjectiveBar.MarkCurrentDone();
+            yield return new WaitForSeconds(0.5f);
+        }
+
         ObjectiveBar.Set(() => Loc.T("night3.objective.checkBack"));
+        yield return new WaitUntil(() => IsPlayerNear(backSpot.transform, 4f));
+
+        if (InnerMonologue.Instance)
+            yield return StartCoroutine(InnerMonologue.Instance.ShowKeysAndWait("night3.back.noAnomaly"));
+
+        ObjectiveBar.Set(() => Loc.T("ark.obj.backKiosk"));
+        yield return new WaitUntil(() => IsPlayerNear(kioskReturnPoint, 5f));
+
+        ObjectiveBar.Set(() => Loc.T("night3.objective.sitWork"));
+        computerWork.UnlockNight3WorkAgain();
+        yield return new WaitUntil(() => computerWork.WorkDone);
+        computerWork.LockNight3WorkAgain();
+        ObjectiveBar.Hide();
+    }
+
+    bool IsPlayerNear(Transform target, float radius)
+    {
+        if (!player || !target)
+            return false;
+
+        Vector3 playerPosition = player.transform.position;
+        Vector3 targetPosition = target.position;
+        float x = playerPosition.x - targetPosition.x;
+        float z = playerPosition.z - targetPosition.z;
+        return x * x + z * z <= radius * radius;
     }
 
     void TrackDoor()

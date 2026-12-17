@@ -363,6 +363,12 @@ public static class Loc
             "Periksa bagian belakang toko",
             "Check the back of the store",
         },
+        new[]
+        {
+            "night3.back.noAnomaly",
+            "Tidak ada apa-apa di belakang. CCTV-nya ternyata tidak bermasalah.",
+            "There's nothing in the back. The CCTV seems to be fine after all.",
+        },
         new[] { "mono.skip", "KLIK DI MANA SAJA UNTUK SKIP", "CLICK ANYWHERE TO SKIP" },
         new[]
         {

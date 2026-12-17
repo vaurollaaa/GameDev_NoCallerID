@@ -84,9 +84,6 @@ public partial class NightFlow : MonoBehaviour
     [SerializeField]
     private AudioClip night3FallingObjectClip;
 
-    [SerializeField]
-    private AudioClip night3FallingFollowupClip;
-
     [SerializeField, Range(0f, 1f)]
     private float night3KeyboardVolume = 1f;
 
