@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -20,7 +21,13 @@ public class DoorInteract : MonoBehaviour
         if (cameraTransform == null)
             cameraTransform = GetComponentInChildren<Camera>().transform;
 
-        doors = FindObjectsByType<DoorController>();
+        List<DoorController> foundDoors = new List<DoorController>(
+            FindObjectsByType<DoorController>()
+        );
+        DoorController entranceDoor = NightFlow.Instance ? NightFlow.Instance.entranceDoor : null;
+        if (entranceDoor && !foundDoors.Contains(entranceDoor))
+            foundDoors.Add(entranceDoor);
+        doors = foundDoors.ToArray();
         if (debug)
             Debug.Log("DoorInteract: pintu ditemukan = " + doors.Length);
 
@@ -56,42 +63,7 @@ public class DoorInteract : MonoBehaviour
         }
 
         if (currentDoor == null)
-        {
-            foreach (var d in doors)
-            {
-                if (d.IsOpen)
-                    continue;
-
-                Bounds b = new Bounds(d.transform.position, Vector3.zero);
-                foreach (var r in d.GetComponentsInChildren<Renderer>())
-                    b.Encapsulate(r.bounds);
-
-                Vector3 to = b.center - cameraTransform.position;
-                if (
-                    to.magnitude < interactDistance + 0.5f
-                    && Vector3.Angle(cameraTransform.forward, to) < 25f
-                )
-                {
-                    currentDoor = d;
-                    break;
-                }
-            }
-        }
-
-        if (currentDoor == null)
-        {
-            foreach (var d in doors)
-            {
-                if (
-                    d.IsOpen
-                    && Vector3.Distance(transform.position, d.transform.position) < closeDistance
-                )
-                {
-                    currentDoor = d;
-                    break;
-                }
-            }
-        }
+            currentDoor = FindNearbyDoor();
 
         bool locked = Time.unscaledTime < lockedUntil;
 
@@ -120,5 +92,36 @@ public class DoorInteract : MonoBehaviour
                 currentDoor.Toggle();
             }
         }
+
+    }
+
+    DoorController FindNearbyDoor()
+    {
+        DoorController nearestDoor = null;
+        float nearestDistance = float.MaxValue;
+        Vector3 playerPosition = transform.position;
+
+        foreach (DoorController door in doors)
+        {
+            if (!door || door.IsMoving)
+                continue;
+
+            Bounds bounds = new Bounds(door.transform.position, Vector3.zero);
+            foreach (Renderer renderer in door.GetComponentsInChildren<Renderer>())
+                bounds.Encapsulate(renderer.bounds);
+            foreach (Collider collider in door.GetComponentsInChildren<Collider>())
+                if (collider.enabled && !collider.isTrigger)
+                    bounds.Encapsulate(collider.bounds);
+
+            float distance = Vector3.Distance(playerPosition, bounds.ClosestPoint(playerPosition));
+            float maxDistance = door.IsOpen ? closeDistance : interactDistance;
+            if (distance > maxDistance || distance >= nearestDistance)
+                continue;
+
+            nearestDoor = door;
+            nearestDistance = distance;
+        }
+
+        return nearestDoor;
     }
 }
