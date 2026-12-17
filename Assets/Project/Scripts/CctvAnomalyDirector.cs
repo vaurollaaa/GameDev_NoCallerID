@@ -231,7 +231,7 @@ public class CctvAnomalyDirector : MonoBehaviour
         entity.transform.SetPositionAndRotation(approachStart, approachStartRotation);
         entity.SetActive(true);
         flow.PlayJumpscareSfx();
-        const float approachDuration = 0.18f;
+        const float approachDuration = 0.1f;
         float approachElapsed = 0f;
         while (approachElapsed < approachDuration)
         {
