@@ -3,7 +3,6 @@ using UnityEngine.InputSystem;
 
 public sealed class DebugSkipNight2 : MonoBehaviour
 {
-#if UNITY_EDITOR
     [SerializeField]
     private ExpeditionQuest expeditionQuest;
 
@@ -56,5 +55,4 @@ public sealed class DebugSkipNight2 : MonoBehaviour
         else
             Debug.LogWarning("DebugSkipNight2: ExpeditionQuest tidak ditemukan.", this);
     }
-#endif
 }
