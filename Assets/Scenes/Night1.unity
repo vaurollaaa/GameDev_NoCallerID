@@ -25745,37 +25745,6 @@ PrefabInstance:
       addedObject: {fileID: 315560106}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: -5645937942226959685, guid: 58621c35122e83b439b9ce2649b603fb, type: 3}
---- !u!1 &1788607786
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1788607787}
-  m_Layer: 0
-  m_Name: PosterPoint
-  m_TagString: Untagged
-  m_Icon: {fileID: 5721338939258241955, guid: 0000000000000000d000000000000000, type: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1788607787
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1788607786}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.9465063, z: -0, w: 0.32268542}
-  m_LocalPosition: {x: 3.684, y: 2.003, z: 25.395}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: -142.349, z: 0}
 --- !u!43 &1790393363
 Mesh:
   m_ObjectHideFlags: 0
@@ -76812,7 +76781,6 @@ SceneRoots:
   - {fileID: 1223639413}
   - {fileID: 1096340690}
   - {fileID: 2029863499}
-  - {fileID: 1788607787}
   - {fileID: 2088694414}
   - {fileID: 497811917}
   - {fileID: 741749876}

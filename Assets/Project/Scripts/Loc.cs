@@ -410,34 +410,6 @@ public static class Loc
         new[] { "ark.obj.lightsBack", "Nyalakan kembali lampu [F]", "Turn the lights back on [F]" },
         new[] { "ark.obj.standUp", "Berdiri [Q]", "Stand up [Q]" },
         new[] { "ark.obj.backDesk", "Kembali ke kursi [E]", "Return to the chair [E]" },
-        new[] { "poster.title", "PENGINGAT KEAMANAN", "SECURITY REMINDER" },
-        new[] { "poster.brand", "ARUNIKA EXPRESS", "ARUNIKA EXPRESS" },
-        new[]
-        {
-            "poster.objectiveRead",
-            "Periksa poster di dinding",
-            "Read the poster on the wall",
-        },
-        new[] { "poster.prompt", "E — Baca Poster", "E — Read Poster" },
-        new[]
-        {
-            "poster.rule1",
-            "Jangan pernah membagikan OTP atau kode verifikasi",
-            "Never share your OTP or verification code",
-        },
-        new[]
-        {
-            "poster.rule2",
-            "Petugas resmi tidak akan pernah meminta kata sandimu",
-            "Official staff will never ask for your password",
-        },
-        new[]
-        {
-            "poster.rule3",
-            "Selalu verifikasi permintaan mencurigakan lewat kanal resmi",
-            "Always verify suspicious requests through official channels",
-        },
-        new[] { "poster.close", "TUTUP", "CLOSE" },
         new[] { "ark.obj.answer", "Angkat telepon [E]", "Answer the phone [E]" },
         new[] { "night2.obj.goDoor", "Pergi ke pintu kios", "Go to the kiosk door" },
         new[] { "night2.obj.openDoor", "Buka pintu kios [E]", "Open the kiosk door [E]" },
