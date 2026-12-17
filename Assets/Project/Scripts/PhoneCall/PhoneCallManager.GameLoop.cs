@@ -242,8 +242,6 @@ public partial class PhoneCallManager : MonoBehaviour
 
         if (env)
             yield return StartCoroutine(env.PlayWin());
-        if (GameState.Night == 3 && GameState.Shield > 0 && NightFlow.Instance != null)
-            yield return StartCoroutine(NightFlow.Instance.PlayNight3VictoryEnding());
         ShowResultSafely(true);
     }
 

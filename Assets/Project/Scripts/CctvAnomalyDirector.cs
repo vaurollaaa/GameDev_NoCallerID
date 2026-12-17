@@ -130,19 +130,6 @@ public class CctvAnomalyDirector : MonoBehaviour
         HideEntity();
     }
 
-    public Transform ShowWinFigure(Vector3 position, Vector3 lookAt)
-    {
-        if (!entity)
-        {
-            Debug.LogError("Night 3 victory ending requires an anomaly model.", flow);
-            return null;
-        }
-
-        PlaceOnGround(ref position);
-        ShowAt(position, lookAt);
-        return entity.transform;
-    }
-
     void HandleNight2Feed(int oldFeed, int feed)
     {
         if (night2Stage >= 2 && feed == 0)
