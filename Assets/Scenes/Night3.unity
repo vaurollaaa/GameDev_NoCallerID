@@ -25458,8 +25458,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   cameraTransform: {fileID: 1288583841}
   promptText: {fileID: 2124603079}
-  interactDistance: 4.5
-  closeDistance: 3
+  interactDistance: 2.5
+  closeDistance: 2.5
   interactCooldown: 0.9
   debug: 0
 --- !u!95 &1767234053

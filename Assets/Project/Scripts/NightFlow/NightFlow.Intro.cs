@@ -361,6 +361,9 @@ public partial class NightFlow : MonoBehaviour
             yield return new WaitForSeconds(0.5f);
         }
 
+        if (PhoneCallManager.Instance)
+            PhoneCallManager.Instance.SetWalking(true);
+
         ObjectiveBar.Set(() => Loc.T("night3.objective.checkBack"));
         yield return new WaitUntil(() => IsPlayerNear(backSpot.transform, 4f));
 
