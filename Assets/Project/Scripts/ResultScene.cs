@@ -372,9 +372,9 @@ public class ResultScene : MonoBehaviour
         subtitle.text = win ? TL("hud.winLine", "Dawn breaks. You stayed safe tonight.")
                             : TL("hud.loseLine", "The line went dead.");
 
-        // statistik: perisai, benar, (skor kalau tidak ada riwayat)
+        // statistik: perisai, jawaban benar, dan skor akhir
         int shieldMax = GameState.MaxShield;
-        bool showScore = !hasHistory;
+        bool showScore = true;
 
         RectTransform shieldsStat = Group("StatShields", summaryRoot);
         Place(shieldsStat, new Vector2(300f, 140f), new Vector2(0f, 105f));
