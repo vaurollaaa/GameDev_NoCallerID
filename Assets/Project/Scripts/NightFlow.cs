@@ -51,6 +51,7 @@ public partial class NightFlow : MonoBehaviour
 
     [Header("Night 2 - Lampu Padam")]
     public float blackoutDelay = 3f;
+    public float shield1DoorAngle = 20f;
 
     [Tooltip("Titik bayangan di luar jendela (Empty GameObject)")]
     public Transform windowFigurePoint;

@@ -65,7 +65,17 @@
     { "k": "computer.work", "v": "[E] Kerja" },
     { "k": "computer.cctv", "v": "[C] Cek CCTV" },
     { "k": "computer.working", "v": "Mengerjakan laporan..." },
-    { "k": "obj.work", "v": "Kembali ke meja dan kerjakan laporan di komputer" },
+    { "k": "obj.work", "v": "Kerjakan laporan di komputer" },
+    { "k": "ark.obj.checkCCTV", "v": "Periksa CCTV" },
+    { "k": "ark.obj.exitCCTV", "v": "Keluar dari CCTV" },
+    { "k": "night2.obj.exitKiosk", "v": "Keluar dari kios" },
+    { "k": "night2.obj.openDoor", "v": "Buka pintu kios [E]" },
+    { "k": "night2.obj.goDoor", "v": "Pergi ke pintu kios" },
+    { "k": "night2.obj.sendPackage", "v": "Kirim paket [E]" },
+    { "k": "night2.obj.continueWorking", "v": "Lanjutkan bekerja" },
+    { "k": "night3.objective.sitWork", "v": "Duduk di kursi dan kerjakan laporan di komputer [E]" },
+    { "k": "night3.objective.checkAgain", "v": "Periksa CCTV lagi" },
+    { "k": "night3.objective.checkBack", "v": "Periksa bagian belakang toko" },
     { "k": "mono.n1.workStart", "v": "Oke, waktunya ngerjain laporan." },
     { "k": "mono.n1.end", "v": "Akhirnya selesai juga. Waktunya pulang." },
 
@@ -144,7 +154,37 @@
     { "k": "call.4.dial", "v": "Menghubungi pusat Arunika" },
     { "k": "call.4.verifyResult", "v": "Pusat Arunika: tidak ada staf yang menelepon soal ini. Itu penipuan." },
     { "k": "call.4.tipCorrect", "v": "Tepat. Staf resmi tidak pernah meminta kode verifikasi atau kata sandi." },
-    { "k": "call.4.tipWrong", "v": "Kode verifikasi tidak boleh diberikan ke siapa pun, termasuk yang mengaku staf." }
+    { "k": "call.4.tipWrong", "v": "Kode verifikasi tidak boleh diberikan ke siapa pun, termasuk yang mengaku staf." },
+    { "k": "night2.haunt.01", "v": "HAH! Kaget ya kak?!" },
+    { "k": "night2.haunt.02", "v": "ASTAGA!" },
+    { "k": "night2.haunt.03", "v": "Maaf, saya tidak bermaksud mengagetkan." },
+    { "k": "night2.haunt.04", "v": "Iya... nggak apa-apa, Bang. Ada perlu apa?" },
+    { "k": "night2.haunt.05", "v": "Saya mau memastikan sesuatu. Tadi waktu kembali ke kios, Kakak melihat seseorang di dalam?" },
+    { "k": "night2.haunt.06", "v": "Hah? Kok Abang tahu?" },
+    { "k": "night2.haunt.07", "v": "Berarti memang terlihat, ya." },
+    { "k": "night2.haunt.08", "v": "Abang tahu apa sebenarnya?" },
+    { "k": "night2.haunt.09", "v": "Saya pernah melihat kejadian serupa di kios ini." },
+    { "k": "night2.haunt.10", "v": "Maksudnya, ada orang lain di sini?" },
+    { "k": "night2.haunt.11", "v": "Bukan orang, Kak." },
+    { "k": "night2.haunt.12", "v": "..." },
+    { "k": "night2.haunt.13", "v": "Kalau nanti melihatnya lagi, jangan didekati. Dan jangan coba memastikan apakah dia benar-benar ada." },
+    { "k": "night2.haunt.14", "v": "Kenapa?" },
+    { "k": "night2.haunt.15", "v": "Karena beberapa orang yang pernah melihatnya... mulai merasa ada yang mengikuti mereka." },
+    { "k": "night2.haunt.16", "v": "..." },
+    { "k": "night2.haunt.17", "v": "Saya harus pergi. Sudah terlalu malam." },
+    { "k": "night2.haunt.18", "v": "Tapi, Bang—" },
+    { "k": "night2.haunt.19", "v": "Satu hal lagi. Kalau nanti meninggalkan kios, pastikan Kakak benar-benar sendirian." },
+    { "k": "night2.haunt.20", "v": "..." },
+    { "k": "night2.haunt.21", "v": "Selamat malam, Kak." },
+    { "k": "howto.page1", "v": "\n\n\n<align=\"center\">Kamu bertugas menjaga Kios Arunika selama tiga malam. Selesaikan pekerjaan, hadapi panggilan telepon, dan bertahan dari kejadian aneh yang semakin mengganggu.</align>" },
+    {
+      "k": "howto.page2",
+      "v": "<b>PILIHAN TELEPON</b>\n\n<b>BERIKAN</b> - Memberikan data yang diminta penelepon\n<b>VERIFIKASI</b> - Memastikan identitas melalui nomor resmi\n<b>TUTUP</b> - Menolak dan mengakhiri panggilan\n\n<b>SISTEM PERISAI</b>\n\n3 PERISAI tersedia\nKeputusan salah : -1 PERISAI\nPERISAI habis : GAME OVER"
+    },
+    {
+      "k": "howto.page3",
+      "v": "<b>KONTROL</b>\n\nWASD<pos=22%>: Bergerak\nMouse<pos=22%>: Melihat\nShift<pos=22%>: Berlari\nSpace<pos=22%>: Melompat\nE<pos=22%>: Interaksi\nF<pos=22%>: Saklar lampu\nQ<pos=22%>: Berdiri dari kursi\nEsc<pos=22%>: Menu jeda"
+    }
   ],
   "scene": [
     {

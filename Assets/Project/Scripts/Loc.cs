@@ -188,12 +188,7 @@ public static class Loc
             "Kalau memang aku datang sendiri, lalu siapa yang dia lihat?",
             "If I really came alone, then who did he see?",
         },
-        new[]
-        {
-            "night2.anomaly.1",
-            "APA YANG BARUSAN AKU LIHAT?!",
-            "WHAT DID I JUST SEE?!",
-        },
+        new[] { "night2.anomaly.1", "APA YANG BARUSAN AKU LIHAT?!", "WHAT DID I JUST SEE?!" },
         new[]
         {
             "night2.anomaly.2",
@@ -201,9 +196,24 @@ public static class Loc
             "Phew... maybe I just imagined it.",
         },
         new[] { "night2.doorKnock.1.question", "Siapa, ya?", "Who could that be?" },
-        new[] { "night2.doorKnock.1.empty", "Mungkin cuma orang lewat.", "Maybe it was just someone passing by." },
-        new[] { "night2.doorKnock.2.question", "Lho? Siapa sih malam-malam begini?", "Huh? Who's knocking this late at night?" },
-        new[] { "night2.doorKnock.2.empty", "Aku yakin tadi ada yang mengetuk... tapi siapa?", "I'm sure someone knocked just now... but who?" },
+        new[]
+        {
+            "night2.doorKnock.1.empty",
+            "Mungkin cuma orang lewat.",
+            "Maybe it was just someone passing by.",
+        },
+        new[]
+        {
+            "night2.doorKnock.2.question",
+            "Lho? Siapa sih malam-malam begini?",
+            "Huh? Who's knocking this late at night?",
+        },
+        new[]
+        {
+            "night2.doorKnock.2.empty",
+            "Aku yakin tadi ada yang mengetuk... tapi siapa?",
+            "I'm sure someone knocked just now... but who?",
+        },
         new[]
         {
             "night2.ship.01",
@@ -343,15 +353,15 @@ public static class Loc
         new[]
         {
             "night3.objective.sitWork",
-            "Duduk di kursi dan kerjakan laporan di komputer.",
-            "Sit at the desk and work on the report.",
+            "Duduk di kursi dan kerjakan laporan di komputer [E]",
+            "Sit in the chair and work on the report [E]",
         },
-        new[] { "night3.objective.checkAgain", "Periksa CCTV lagi.", "Check the CCTV again." },
+        new[] { "night3.objective.checkAgain", "Periksa CCTV lagi", "Check the CCTV again" },
         new[]
         {
             "night3.objective.checkBack",
-            "Periksa bagian belakang toko.",
-            "Check the back of the store.",
+            "Periksa bagian belakang toko",
+            "Check the back of the store",
         },
         new[] { "mono.skip", "KLIK DI MANA SAJA UNTUK SKIP", "CLICK ANYWHERE TO SKIP" },
         new[]
@@ -375,14 +385,9 @@ public static class Loc
         new[] { "computer.closeShift", "[E] Tutup Shift", "[E] End Shift" },
         new[] { "computer.work", "[E] Kerja", "[E] Work" },
         new[] { "computer.cctv", "[C] Cek CCTV", "[C] Check CCTV" },
-        new[] { "computer.work.night3", "[X] Kerja", "[X] Work" },
+        new[] { "computer.work.night3", "[E] Kerja", "[E] Work" },
         new[] { "computer.working", "Mengerjakan laporan...", "Working on the report..." },
-        new[]
-        {
-            "obj.work",
-            "Kembali ke meja dan kerjakan laporan di komputer",
-            "Go back to your desk and work on the report",
-        },
+        new[] { "obj.work", "Kerjakan laporan di komputer", "Work on the report at the computer" },
         new[]
         {
             "mono.n1.workStart",
@@ -397,69 +402,57 @@ public static class Loc
         },
         new[] { "objective.caption", "TUJUAN", "OBJECTIVE" },
         new[] { "notebook.title", "BUKU CATATAN", "NOTEBOOK" },
-        new[] { "ark.obj.enter", "Masuk ke dalam kios", "Enter the kiosk" },
+        new[] { "ark.obj.enter", "Masuk ke kios", "Enter the kiosk" },
         new[] { "ark.obj.prepare", "Siapkan tempat kerjamu", "Prepare your workstation" },
-        new[] { "ark.obj.closeDoor", "Tutup pintu masuk [E]", "Close the entrance door [E]" },
+        new[] { "ark.obj.closeDoor", "Tutup pintu kios [E]", "Close the kiosk door [E]" },
         new[] { "ark.obj.lightOn", "Nyalakan lampu kios [F]", "Turn on the kiosk lights [F]" },
-        new[] { "ark.obj.sit", "Duduk di meja [E]", "Sit at the desk [E]" },
-        new[] { "ark.obj.checkAll", "Periksa semua kamera CCTV", "Check all CCTV cameras" },
-        new[] { "ark.obj.check", "Periksa CCTV", "Check the CCTV" },
-        new[] { "ark.obj.lightsBack", "Hidupkan kembali lampu", "Turn the lights back on" },
-        new[] { "ark.obj.standUp", "Tekan Q untuk berdiri", "Press Q to stand up" },
-        new[] { "ark.obj.backDesk", "Kembali ke mejamu", "Return to your desk" },
-        new[] { "poster.title", "PENGINGAT KEAMANAN", "SECURITY REMINDER" },
-        new[] { "poster.brand", "ARUNIKA EXPRESS", "ARUNIKA EXPRESS" },
-        new[]
-        {
-            "poster.objectiveRead",
-            "Periksa poster di dinding",
-            "Read the poster on the wall",
-        },
-        new[] { "poster.prompt", "E — Baca Poster", "E — Read Poster" },
-        new[]
-        {
-            "poster.rule1",
-            "Jangan pernah membagikan OTP atau kode verifikasi",
-            "Never share your OTP or verification code",
-        },
-        new[]
-        {
-            "poster.rule2",
-            "Petugas resmi tidak akan pernah meminta kata sandimu",
-            "Official staff will never ask for your password",
-        },
-        new[]
-        {
-            "poster.rule3",
-            "Selalu verifikasi permintaan mencurigakan lewat kanal resmi",
-            "Always verify suspicious requests through official channels",
-        },
-        new[] { "poster.close", "TUTUP", "CLOSE" },
-        new[] { "ark.obj.answer", "Angkat telepon", "Answer the phone" },
-        new[] { "night2.obj.enter", "Masuk ke dalam kios", "Enter the kiosk" },
-        new[] { "night2.obj.sit", "Duduk di kursi", "Sit in the chair" },
-        new[] { "night2.obj.call", "Jawab panggilan telepon", "Answer the phone call" },
-        new[] { "night2.obj.closeKioskDoor", "Tutup pintu kios", "Close the Door" },
-        new[] { "night2.obj.openDoor", "Buka pintu kios", "Open the Door" },
-        new[] { "night2.obj.goDoor", "Pergi ke pintu", "Go to the Door" },
-        new[] { "night2.obj.sendPackage", "Kirim paket", "Send the Package" },
-        new[] { "night2.obj.continueWorking", "Lanjutkan bekerja", "Continue Working" },
-        new[] { "night2.obj.checkOutside", "Cek keluar", "Check outside" },
-        new[] { "night2.obj.standUpQ", "Berdiri dengan menekan Q", "Press Q to stand up" },
+        new[] { "ark.obj.sit", "Duduk di kursi [E]", "Sit in the chair [E]" },
+        new[] { "ark.obj.lightsBack", "Nyalakan kembali lampu [F]", "Turn the lights back on [F]" },
+        new[] { "ark.obj.standUp", "Berdiri [Q]", "Stand up [Q]" },
+        new[] { "ark.obj.backDesk", "Kembali ke kursi [E]", "Return to the chair [E]" },
+        new[] { "ark.obj.answer", "Angkat telepon [E]", "Answer the phone [E]" },
+        new[] { "night2.obj.goDoor", "Pergi ke pintu kios", "Go to the kiosk door" },
+        new[] { "night2.obj.openDoor", "Buka pintu kios [E]", "Open the kiosk door [E]" },
+        new[] { "night2.obj.sendPackage", "Kirim paket [E]", "Send the package [E]" },
+        new[] { "night2.obj.continueWorking", "Lanjutkan bekerja", "Continue working" },
         new[] { "night2.obj.exitKiosk", "Keluar dari kios", "Leave the kiosk" },
-        new[] { "night2.obj.returnChair", "Kembali ke kursi", "Return to the chair" },
+        new[] { "ark.obj.checkCCTV", "Periksa CCTV", "Check the CCTV" },
+        new[] { "ark.obj.exitCCTV", "Keluar dari CCTV", "Exit the CCTV" },
         new[]
         {
-            "night2.obj.expedition",
-            "Pergi ke ekspedisi untuk mengirim paket",
-            "Go to the courier office to send the package",
+            "night2.outro.1",
+            "Huft... malam ini benar-benar aneh.",
+            "Phew... tonight was really strange.",
         },
-        new[] { "night2.obj.goOffice", "Pergi ke kantor ekspedisi", "Go to the courier office" },
         new[]
         {
-            "night2.obj.talkOfficer",
-            "Bicara dengan petugas ekspedisi",
-            "Talk to the courier clerk",
+            "night2.outro.2",
+            "Mulai dari sosok tadi, sampai ucapan Officer itu...",
+            "From that figure earlier, to what the Officer said...",
+        },
+        new[]
+        {
+            "night2.outro.3",
+            "Sudahlah. Mungkin aku cuma terlalu lelah.",
+            "Enough. Maybe I'm just too tired.",
+        },
+        new[]
+        {
+            "night2.outro.4",
+            "Besok harus tetap kerja. Semoga malam berikutnya lebih tenang.",
+            "Tomorrow I still have to work. Hope the next night is quieter.",
+        },
+        new[]
+        {
+            "night2.shield1.1",
+            "Kok pintunya kebuka? Semalem perasaan udah ketutup deh.",
+            "Why is the door open? I thought I closed it last night.",
+        },
+        new[]
+        {
+            "night2.shield1.2",
+            "Langitnya juga makin merah dan aneh... Ada sesuatu yang nggak beres.",
+            "The sky looks even redder and stranger... Something isn't right.",
         },
         new[]
         {
@@ -468,7 +461,12 @@ public static class Loc
             "Verify the tracking number at the expedition office",
         },
         new[] { "ark.obj.goOffice", "Pergi ke kantor ekspedisi", "Go to the expedition office" },
-        new[] { "ark.obj.talkOfficer", "t:AudioSource", "Verify the tracking number" },
+        new[]
+        {
+            "ark.obj.talkOfficer",
+            "Bicara dengan petugas ekspedisi [E]",
+            "Talk to the expedition officer [E]",
+        },
         new[] { "ark.obj.backKiosk", "Kembali ke kios", "Return to the kiosk" },
         new[] { "ark.banner.doneTitle", "INVESTIGASI SELESAI", "INVESTIGATION COMPLETE" },
         new[]

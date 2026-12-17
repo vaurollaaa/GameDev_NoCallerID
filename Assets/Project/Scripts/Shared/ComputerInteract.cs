@@ -144,7 +144,7 @@ public class ComputerInteract : MonoBehaviour
         typingClip = workTypingClip;
         typingVolume = Mathf.Clamp01(workTypingVolume);
         EnsureTypingSource();
-        workKey = Key.X;
+        workKey = Key.E;
         CCTVSystem cctv = CCTVSystem.Instance;
         lockWhileWorking =
             cctv != null && cctv.player != null
@@ -169,7 +169,8 @@ public class ComputerInteract : MonoBehaviour
 
     public void ConfigureNight2Work()
     {
-        if (GameState.Night != 2) return;
+        if (GameState.Night != 2)
+            return;
         if (nights == null || nights.Length < 2)
             Array.Resize(ref nights, 2);
         nights[1] = new NightWork
@@ -186,8 +187,11 @@ public class ComputerInteract : MonoBehaviour
 
     public void UnlockNight2Work()
     {
-        if (GameState.Night == 2 && NightFlow.Instance != null
-            && NightFlow.Instance.Night2ObjectiveStage == 6)
+        if (
+            GameState.Night == 2
+            && NightFlow.Instance != null
+            && NightFlow.Instance.Night2ObjectiveStage == 6
+        )
             unlocked = true;
     }
 
@@ -297,7 +301,8 @@ public class ComputerInteract : MonoBehaviour
         NightWork n = Current();
         bool workAvailable = unlocked && n != null && n.enabled && !WorkDone;
         if (GameState.Night == 2)
-            workAvailable &= NightFlow.Instance != null && NightFlow.Instance.Night2ObjectiveStage == 6;
+            workAvailable &=
+                NightFlow.Instance != null && NightFlow.Instance.Night2ObjectiveStage == 6;
         bool cctvAvailable = CctvAllowed && (GameState.Night != 3 || night3CctvUnlocked);
         bool canInteract = aiming && !working && !Busy() && (workAvailable || cctvAvailable);
         bool canWork = canInteract && workAvailable;

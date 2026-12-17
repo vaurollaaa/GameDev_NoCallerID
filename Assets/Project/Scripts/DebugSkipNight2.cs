@@ -20,6 +20,15 @@ public sealed class DebugSkipNight2 : MonoBehaviour
         if (!expeditionQuest)
             expeditionQuest = ExpeditionQuest.Instance;
 
+        if (Keyboard.current.f6Key.wasPressedThisFrame)
+        {
+            if (PhoneCallManager.Instance)
+                PhoneCallManager.Instance.DebugStartNight2WithShield1();
+            else
+                Debug.LogWarning("DebugSkipNight2: PhoneCallManager tidak ditemukan.", this);
+            return;
+        }
+
         if (Keyboard.current.f7Key.wasPressedThisFrame)
         {
             if (expeditionQuest)
